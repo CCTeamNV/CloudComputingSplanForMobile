@@ -4,8 +4,11 @@ Rollen: **A** = Frontend/UX, **B** = Infra/Backend. B und bisher auch A hat Noa 
 Jeder PR wird von der anderen Person reviewt. Jede Person betreibt dev und prod im eigenen Account (ADR 0012).
 Grundsatz: früh deployen, jede Woche läuft `main` auf dev.
 
-Stand: 21.11.2026. M0–M2 fertig, M3 bis auf Gerätetests/Usability (#26) und `v1.0.0` (#27). dev und prod laufen
-(prod seit `v0.1.0`: https://d2o98an275iuyv.cloudfront.net). Als Nächstes: M4 Lasttest.
+Stand: 07.12.2026. M0–M2 fertig, M3 bis auf Gerätetests/Usability (#26) und `v1.0.0` (#27). dev und prod laufen
+(prod seit `v0.1.0`: https://d2o98an275iuyv.cloudfront.net, am 07.12. geprüft). Leitfaden, Protokoll und
+Auswertung für den Usability-Test liegen als PR #70 zum Review. Seit dem 21.11. kein weiterer Fortschritt im Code:
+M3 (bis 13.12.) und M4 Lasttest (bis 20.12., noch nicht begonnen) sind knapp. Nächste Schritte: #26 und #27 diese
+Woche abschließen, parallel mit #28 beginnen; zur Not reicht der Puffer (21.12.–06.01.) für den Rest von M4.
 
 ## M0: Fundament (bis 01.11.)
 
@@ -44,8 +47,8 @@ Projekt:
 - [x] B: `envs/prod` über gemeinsames Modul `app`, Tag-Deploy mit Freigabe; Trust Policy nachgewiesen, prod geseedet
   (#64, `v0.1.0`)
 - [x] B: Account löschen (DSGVO) (#53, #54)
-- [ ] A: UX-Feinschliff (#26): PWA, Dark Mode, Fokus, Offline-Hinweis, Lighthouse 100/100 erledigt (#67); offen:
-  Test auf iPhone und Android, Usability-Test mit 3 Kommiliton:innen
+- [ ] A: UX-Feinschliff (#26): PWA, Dark Mode, Fokus, Offline-Hinweis, Lighthouse 100/100 erledigt (#67); Leitfaden und Vorlagen
+  in PR #70; offen: Test auf iPhone und Android, Usability-Test mit 3 Kommiliton:innen
 - [ ] A+B: erstes Release `v1.0.0` auf prod (#27)
 
 ## M4: Lasttest (bis 20.12.)
