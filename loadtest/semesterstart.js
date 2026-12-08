@@ -23,6 +23,8 @@ const HOLD = env('HOLD', '2m')
 
 // CloudFront answers a missing file or a bad signature with index.html and 200: that must count as an error.
 const invalidCatalog = new Rate('invalid_catalog')
+// Share of catalog files CloudFront served from its cache (X-Cache header); free, unlike CloudFront's own metric.
+const catalogCacheHit = new Rate('catalog_cache_hit')
 
 export const options = {
   setupTimeout: '5m',
@@ -47,6 +49,7 @@ export const options = {
     'http_reqs{kind:api}': ['count>0'], // listed per tag in the summary, for req/s
     'http_reqs{kind:catalog}': ['count>0'],
     invalid_catalog: ['rate<0.01'],
+    catalog_cache_hit: ['rate>=0'], // always passes; listed in the summary
   },
   summaryTrendStats: ['avg', 'p(50)', 'p(95)', 'p(99)', 'max'],
 }
@@ -59,6 +62,7 @@ function catalog(path, query) {
   const res = http.get(`${WEB}/catalog/${path}?${query}`, { tags: { kind: 'catalog', name } })
   const ok = res.status === 200 && String(res.headers['Content-Type']).includes('application/json')
   invalidCatalog.add(!ok)
+  if (ok) catalogCacheHit.add(String(res.headers['X-Cache']).startsWith('Hit'))
   check(res, { 'catalog json': () => ok })
   return ok ? res.json('items') : []
 }
