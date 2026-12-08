@@ -45,6 +45,7 @@ module "app" {
   throttle_rate_limit   = 200
   throttle_burst_limit  = 400
   local_dev             = true
+  loadtest_client       = true # k6 logs in with USER_PASSWORD_AUTH (#29)
 }
 
 output "api_url" {
@@ -65,6 +66,10 @@ output "table_name" {
 
 output "user_pool_id" {
   value = module.app.user_pool_id
+}
+
+output "loadtest_client_id" {
+  value = module.app.loadtest_client_id
 }
 
 output "dashboard_url" {

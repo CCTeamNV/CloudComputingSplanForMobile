@@ -30,3 +30,9 @@ variable "account_deleter_role" {
   type        = string
   default     = null
 }
+
+variable "loadtest_client" {
+  description = "Second app client with USER_PASSWORD_AUTH for k6 (#29); dev only, the web client stays SRP-only."
+  type        = bool
+  default     = false
+}

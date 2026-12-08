@@ -47,7 +47,7 @@ module "api" {
     }
   }
 
-  jwt_authorizer = { issuer = module.auth.issuer, audience = [module.auth.client_id] }
+  jwt_authorizer = { issuer = module.auth.issuer, audience = compact([module.auth.client_id, module.auth.loadtest_client_id]) }
   public_routes  = ["GET /health", "GET /ical/{token}"]
 
   environment = { TABLE_NAME = module.data.table_name, POWERTOOLS_METRICS_NAMESPACE = local.metrics_namespace }
@@ -62,6 +62,7 @@ module "auth" {
 
   env                   = var.env
   deletion_protection   = var.deletion_protection
+  loadtest_client       = var.loadtest_client
   pre_signup_lambda_arn = module.api.function_arns["pre-signup"]
   callback_urls         = concat(["${module.frontend.url}/"], var.local_dev ? ["http://localhost:5173/"] : [])
   role_admin_role       = module.api.role_names.admin
@@ -142,4 +143,9 @@ output "table_name" {
 
 output "user_pool_id" {
   value = module.auth.user_pool_id
+}
+
+# Read by scripts/loadtest.sh; null unless loadtest_client is set.
+output "loadtest_client_id" {
+  value = module.auth.loadtest_client_id
 }
