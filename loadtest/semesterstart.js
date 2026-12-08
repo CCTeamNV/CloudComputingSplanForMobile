@@ -4,7 +4,8 @@
 //
 // Env: API_URL, FRONTEND_URL, COGNITO_CLIENT_ID, SEED_PASSWORD (never in the script), optional AWS_REGION,
 // USERS (seeded k6-NNN users, default 10), PEAK_VUS (whole test, default 2000), TASKS (Fargate tasks sharing the
-// load, default 1), RAMP/HOLD (default 10m/2m), SPIKE_FACTOR (default 5).
+// load, default 1), TASK_INDEX (0 … TASKS-1, set per task by scripts/loadtest.sh), RAMP/HOLD (default 10m/2m),
+// SPIKE_FACTOR (default 5).
 import { check, fail, sleep } from 'k6'
 import http from 'k6/http'
 import { Rate } from 'k6/metrics'
@@ -13,13 +14,17 @@ const env = (name, fallback) => __ENV[name] ?? fallback ?? fail(`env ${name} is 
 const API = env('API_URL')
 const WEB = env('FRONTEND_URL')
 const USERS = Number(env('USERS', '10'))
-const PEAK = Math.max(1, Math.ceil(Number(env('PEAK_VUS', '2000')) / Number(env('TASKS', '1'))))
+const TASKS = Number(env('TASKS', '1'))
+const TASK_INDEX = Number(env('TASK_INDEX', '0'))
+const PEAK = Math.max(1, Math.ceil(Number(env('PEAK_VUS', '2000')) / TASKS))
 const SPIKE = Math.ceil(PEAK * Number(env('SPIKE_FACTOR', '5')))
 const RAMP = env('RAMP', '10m')
 const HOLD = env('HOLD', '2m')
 
 // CloudFront answers a missing file or a bad signature with index.html and 200: that must count as an error.
 const invalidCatalog = new Rate('invalid_catalog')
+// Share of catalog files CloudFront served from its cache (X-Cache header); free, unlike CloudFront's own metric.
+const catalogCacheHit = new Rate('catalog_cache_hit')
 
 export const options = {
   setupTimeout: '5m',
@@ -44,6 +49,7 @@ export const options = {
     'http_reqs{kind:api}': ['count>0'], // listed per tag in the summary, for req/s
     'http_reqs{kind:catalog}': ['count>0'],
     invalid_catalog: ['rate<0.01'],
+    catalog_cache_hit: ['rate>=0'], // always passes; listed in the summary
   },
   summaryTrendStats: ['avg', 'p(50)', 'p(95)', 'p(99)', 'max'],
 }
@@ -56,15 +62,17 @@ function catalog(path, query) {
   const res = http.get(`${WEB}/catalog/${path}?${query}`, { tags: { kind: 'catalog', name } })
   const ok = res.status === 200 && String(res.headers['Content-Type']).includes('application/json')
   invalidCatalog.add(!ok)
+  if (ok) catalogCacheHit.add(String(res.headers['X-Cache']).startsWith('Hit'))
   check(res, { 'catalog json': () => ok })
   return ok ? res.json('items') : []
 }
 
-// Tokens once per task (Cognito auth quotas): users k6-001 … k6-USERS share the VUs.
+// Tokens once per task (Cognito auth quotas). Each task takes its own share of k6-001 … k6-USERS: setup() rotates the
+// users' iCal links, so two tasks with the same user would invalidate each other's link.
 export function setup() {
   const password = env('SEED_PASSWORD')
   const users = []
-  for (let i = 1; i <= USERS; i++) {
+  for (let i = 1 + TASK_INDEX; i <= USERS; i += TASKS) {
     const res = http.post(
       `https://cognito-idp.${env('AWS_REGION', 'eu-central-1')}.amazonaws.com/`,
       JSON.stringify({
@@ -89,6 +97,7 @@ export function setup() {
     })
     users.push({ token, ical: ical.status === 201 ? ical.json('url') : null })
   }
+  if (!users.length) fail(`no test users for task ${TASK_INDEX}: USERS (${USERS}) must be >= TASKS (${TASKS})`)
   // Courses the test users do not have (SEB, 1st semester): toggled by the subscribe share of the mix.
   const subs = http.get(`${API}/me/subscriptions`, {
     ...auth(users[0].token),

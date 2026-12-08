@@ -36,14 +36,26 @@ provider "aws" {
   }
 }
 
+# Raised only for a load test run (#30): terraform apply -var throttle_rate_limit=2000 -var throttle_burst_limit=4000,
+# then apply again without -var (or the next CI deploy) restores the default.
+variable "throttle_rate_limit" {
+  type    = number
+  default = 200
+}
+
+variable "throttle_burst_limit" {
+  type    = number
+  default = 400
+}
+
 module "app" {
   source = "../../modules/app"
 
   env = "dev"
   # loadtest.example.com: k6 users, seeded without mail (M4 runs against dev).
   allowed_email_domains = ["hs-heilbronn.de", "loadtest.example.com"]
-  throttle_rate_limit   = 200
-  throttle_burst_limit  = 400
+  throttle_rate_limit   = var.throttle_rate_limit
+  throttle_burst_limit  = var.throttle_burst_limit
   local_dev             = true
   loadtest_client       = true # k6 logs in with USER_PASSWORD_AUTH (#29)
 }

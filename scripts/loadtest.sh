@@ -25,19 +25,18 @@ docker push "$REPO:latest"
 
 # shortcut: the password travels as a run-task override, visible to account admins in DescribeTasks; it only opens
 # seeded test users in dev. Move it to SSM (secrets in the task definition) if real accounts are ever used.
-OVERRIDES=$(jq -n --arg script "$SCRIPT" '{containerOverrides: [{name: "k6", command: [$script],
+overrides() { jq -n --arg script "$SCRIPT" '{containerOverrides: [{name: "k6", command: [$script],
   environment: ($ARGS.named | del(.script) | to_entries | map(select(.value != "")) | map({name: .key, value}))}]}' \
   --arg API_URL "$(tf -raw api_url)" --arg FRONTEND_URL "$(tf -raw frontend_url)" --arg TASKS "$TASKS" \
   --arg COGNITO_CLIENT_ID "$(tf -raw loadtest_client_id)" --arg SEED_PASSWORD "$SEED_PASSWORD" \
   --arg USERS "${USERS:-}" --arg PEAK_VUS "${PEAK_VUS:-}" --arg RAMP "${RAMP:-}" --arg HOLD "${HOLD:-}" \
-  --arg SPIKE_FACTOR "${SPIKE_FACTOR:-}")
+  --arg SPIKE_FACTOR "${SPIKE_FACTOR:-}" --arg TASK_INDEX "$1"; }
 NETWORK="awsvpcConfiguration={subnets=[$(get '.subnet_ids | join(",")')],securityGroups=[$(get .security_group_id)],assignPublicIp=ENABLED}"
 
-# run-task starts at most 10 tasks per call.
-for ((left = TASKS; left > 0; left -= 10)); do
+# One run-task call per task: each gets its TASK_INDEX, so the tasks split the test users instead of sharing them.
+for ((i = 0; i < TASKS; i++)); do
   aws ecs run-task --cluster "$(get .cluster)" --task-definition "$(get .task_definition)" --launch-type FARGATE \
-    --count $((left < 10 ? left : 10)) --network-configuration "$NETWORK" --overrides "$OVERRIDES" \
-    --query 'tasks[].taskArn' --output text
+    --network-configuration "$NETWORK" --overrides "$(overrides "$i")" --query 'tasks[].taskArn' --output text
 done
 
 echo "Started $TASKS task(s) with $SCRIPT. Follow the output:"
