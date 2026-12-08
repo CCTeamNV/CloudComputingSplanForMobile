@@ -314,7 +314,34 @@ p95/p99 sind Spannen über die 10 Tasks; k6 läuft in derselben Region, echte Sm
   selten ab, siehe Kostenvergleich in #31.
 
 **Konsequenzen:** Das Throttling bleibt als Schutz vor Missbrauch und Kostenexplosion, wird für prod aber an der
-gemessenen Spitze ausgerichtet (Entscheidung in #30). Die Kosten der beiden Läufe stehen im Abschnitt Pricing (#31).
+gemessenen Spitze ausgerichtet (Entscheidung in #30).
+
+### Kosten der beiden Läufe
+
+Mengen aus CloudWatch und den k6-Summaries, Listenpreise `eu-central-1` aus der AWS Pricing API (08.12.2026), ohne
+Free Tier:
+
+| Posten | Menge | Preis | Kosten |
+|---|---|---|---|
+| Fargate ARM vCPU | 11,4 vCPU-h (10 Tasks × 2 vCPU × 2 × ~17 min) | 0,03725 $/vCPU-h | 0,43 $ |
+| Fargate ARM Speicher | 22,8 GB-h | 0,00409 $/GB-h | 0,09 $ |
+| Öffentliche IPv4 der Tasks | 5,7 h | 0,005 $/h | 0,03 $ |
+| API Gateway HTTP API | 389.000 Requests (inkl. 429) | 1,20 $/Mio. | 0,47 $ |
+| Lambda Requests / Rechenzeit | 283.000 / 4.200 GB-s | 0,20 $/Mio. / 0,0000133 $/GB-s | 0,06 $ / 0,06 $ |
+| DynamoDB Lesen / Schreiben | 287.000 RRU / 227.000 WRU | 0,1525 / 0,7625 $/Mio. | 0,04 $ / 0,17 $ |
+| CloudFront HTTPS-Requests | 3,3 Mio. | 1,20 $/Mio. | 3,96 $ |
+| CloudFront Datenübertragung | ≤ 23 GB (k6 `data_received`, obere Grenze) | 0,085 $/GB | ≤ 1,96 $ |
+| **Summe Listenpreis** | | | **≈ 7,30 $** |
+
+Tatsächlich bezahlt (aus dem Guthaben des Free Plans) wird davon nur gut 1 $: CloudFront (10 Mio. Requests und 1 TB im
+Monat) und Lambda liegen im dauerhaften Free Tier. Übrig bleiben Fargate, DynamoDB und je nach Free-Tier-Stand
+API Gateway.
+
+**Hinweis für den Preisvergleich (#31):** CloudFront kostet in Frankfurt pro HTTPS-Request so viel wie API Gateway. Der
+statische Weg spart Lambda und DynamoDB, lädt aber eine Datei pro Kurs; im Test machen die Katalog-Dateien den größten
+Posten aus. k6 überzeichnet das: Es hat keinen Browser-Cache, während die App die Dateien 60 s cacht
+(`Cache-Control: max-age=60`) und nur beim Öffnen lädt. Ob „statisch“ jenseits des Free Tiers günstiger ist, entscheidet
+deshalb die Zahl der Planaufrufe pro Nutzer und Tag und die Kurse pro Plan; das rechnet #31.
 
 ## Pricing
 
