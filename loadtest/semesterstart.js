@@ -4,7 +4,8 @@
 //
 // Env: API_URL, FRONTEND_URL, COGNITO_CLIENT_ID, SEED_PASSWORD (never in the script), optional AWS_REGION,
 // USERS (seeded k6-NNN users, default 10), PEAK_VUS (whole test, default 2000), TASKS (Fargate tasks sharing the
-// load, default 1), RAMP/HOLD (default 10m/2m), SPIKE_FACTOR (default 5).
+// load, default 1), TASK_INDEX (0 … TASKS-1, set per task by scripts/loadtest.sh), RAMP/HOLD (default 10m/2m),
+// SPIKE_FACTOR (default 5).
 import { check, fail, sleep } from 'k6'
 import http from 'k6/http'
 import { Rate } from 'k6/metrics'
@@ -13,7 +14,9 @@ const env = (name, fallback) => __ENV[name] ?? fallback ?? fail(`env ${name} is 
 const API = env('API_URL')
 const WEB = env('FRONTEND_URL')
 const USERS = Number(env('USERS', '10'))
-const PEAK = Math.max(1, Math.ceil(Number(env('PEAK_VUS', '2000')) / Number(env('TASKS', '1'))))
+const TASKS = Number(env('TASKS', '1'))
+const TASK_INDEX = Number(env('TASK_INDEX', '0'))
+const PEAK = Math.max(1, Math.ceil(Number(env('PEAK_VUS', '2000')) / TASKS))
 const SPIKE = Math.ceil(PEAK * Number(env('SPIKE_FACTOR', '5')))
 const RAMP = env('RAMP', '10m')
 const HOLD = env('HOLD', '2m')
@@ -60,11 +63,12 @@ function catalog(path, query) {
   return ok ? res.json('items') : []
 }
 
-// Tokens once per task (Cognito auth quotas): users k6-001 … k6-USERS share the VUs.
+// Tokens once per task (Cognito auth quotas). Each task takes its own share of k6-001 … k6-USERS: setup() rotates the
+// users' iCal links, so two tasks with the same user would invalidate each other's link.
 export function setup() {
   const password = env('SEED_PASSWORD')
   const users = []
-  for (let i = 1; i <= USERS; i++) {
+  for (let i = 1 + TASK_INDEX; i <= USERS; i += TASKS) {
     const res = http.post(
       `https://cognito-idp.${env('AWS_REGION', 'eu-central-1')}.amazonaws.com/`,
       JSON.stringify({
@@ -89,6 +93,7 @@ export function setup() {
     })
     users.push({ token, ical: ical.status === 201 ? ical.json('url') : null })
   }
+  if (!users.length) fail(`no test users for task ${TASK_INDEX}: USERS (${USERS}) must be >= TASKS (${TASKS})`)
   // Courses the test users do not have (SEB, 1st semester): toggled by the subscribe share of the mix.
   const subs = http.get(`${API}/me/subscriptions`, {
     ...auth(users[0].token),
