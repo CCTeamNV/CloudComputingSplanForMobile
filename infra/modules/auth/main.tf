@@ -96,6 +96,27 @@ resource "aws_cognito_user_pool_client" "web" {
   }
 }
 
+# k6 cannot do SRP, so the load test logs its test users in with USER_PASSWORD_AUTH on a client of its own (#29).
+resource "aws_cognito_user_pool_client" "loadtest" {
+  count = var.loadtest_client ? 1 : 0
+
+  name                          = "${local.prefix}-loadtest"
+  user_pool_id                  = aws_cognito_user_pool.this.id
+  generate_secret               = false
+  explicit_auth_flows           = ["ALLOW_USER_PASSWORD_AUTH", "ALLOW_REFRESH_TOKEN_AUTH"]
+  prevent_user_existence_errors = "ENABLED"
+  enable_token_revocation       = true
+
+  access_token_validity  = 60
+  id_token_validity      = 60
+  refresh_token_validity = 1
+  token_validity_units {
+    access_token  = "minutes"
+    id_token      = "minutes"
+    refresh_token = "days"
+  }
+}
+
 # Role management by Lambda admin (ADR 0006): only this pool, only the four calls it makes.
 data "aws_iam_policy_document" "role_admin" {
   count = var.role_admin_role == null ? 0 : 1

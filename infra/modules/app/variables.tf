@@ -35,3 +35,9 @@ variable "throttle_burst_limit" {
   description = "API Gateway burst."
   type        = number
 }
+
+variable "loadtest_client" {
+  description = "Cognito app client for the k6 load test (USER_PASSWORD_AUTH); dev only."
+  type        = bool
+  default     = false
+}
