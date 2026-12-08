@@ -432,14 +432,15 @@ Mindestbetrieb mit Containern (2 Fargate-Tasks à 0,25 vCPU/0,5 GB, 1 ALB mit 1 
 - **Cognito ist ab 10 Hochschulen fast die ganze Rechnung** (je rund 89 %): Essentials kostet 0,015 $ pro MAU nach
   10.000 freien. Die Stufe Lite kostet 63–75 % weniger, bietet aber nur die klassische Hosted UI statt Managed Login.
   Für eine Hochschule (8.000 MAU) ist Cognito kostenlos.
-- **Bei einer Hochschule ist X-Ray der größte Posten** (6 von 11 $): Lambda zeichnet standardmäßig 1 Request pro
-  Sekunde plus 5 % auf. In prod reicht eine niedrigere Sampling-Rate; das Dashboard braucht X-Ray nicht.
+- **Bei einer Hochschule ist X-Ray der größte Posten** (6 von 11 $): Lambda zeichnet fest 1 Request pro Sekunde plus
+  5 % auf; die Rate lässt sich bei Lambda nicht einstellen. Abschalten (PassThrough) würde in prod alle Traces kosten,
+  weil die HTTP API keine Trace-Header sendet; für ~6 $ im Monat behalten wir X-Ray.
 - **Planabruf (ADR 0013): Eine Datei pro Kurs ist zum Listenpreis 21–34 % teurer als der alte Lambda-Weg.** CloudFront
   kostet pro Request so viel wie API Gateway, und der Plan lädt 6 Dateien statt einem Request. Bei einer Hochschule
   gleicht der Free Tier von CloudFront das aus. Der Grund für ADR 0013 war die Last (Lasttest: Lambda-Concurrency und
   DynamoDB bleiben beim Spike ruhig, p95 ≤ 4 ms), nicht der Preis. Mit **einer Datei pro Studiengang und Semester**
   wäre der statische Weg auch 18–28 % günstiger als Lambda; das wäre die nächste Optimierung.
-- **iCal: gzip in der Lambda spart 23–31 %** ohne neue Infrastruktur, weil die Datenübertragung dominiert und API
+- **iCal: gzip in der Lambda spart 23–31 %** ohne neue Infrastruktur (umgesetzt in #78), weil die Datenübertragung dominiert und API
   Gateway nicht komprimiert. Ein CloudFront-Cache lohnt sich erst, wenn Kalender-Apps öfter abfragen, als die TTL lang
   ist (bei 15 min: −59 % mit gzip); bei stündlichem Abruf trifft der Cache nie und kostet extra.
 - **Container statt Lambda:** Der Gleichstand liegt bei rund 27 Mio. API-Requests im Monat, also etwa bei 10
