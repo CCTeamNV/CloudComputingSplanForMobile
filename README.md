@@ -274,7 +274,47 @@ Der Lasttest läuft gegen dev im Referenz-Account `048861330600`.
 **Aufgezeichnete Metriken:** p50/p95/p99-Latenz, Fehlerrate, req/s (k6); Lambda `ConcurrentExecutions`, Throttles,
 Cold Starts, DynamoDB-Consumed-Capacity (CloudWatch).
 
-- TODO: Ergebnisse, Diagramme, beobachtete Skalierungsaktionen, Fazit
+Ablauf und Skripte: [`loadtest/README.md`](loadtest/README.md), Auswertung mit `scripts/loadtest-report.py`.
+
+### Ergebnisse (dev, 08.12.2026)
+
+10 Fargate-Tasks (je 2 vCPU, 4 GiB), 100 Testuser, `PEAK_VUS=2000`: Ramp-up auf 2.000 VUs in 10 min, 2 min halten,
+Spike auf 10.000 VUs, 2 min halten. Zwei Läufe: einmal mit dem konfigurierten Throttling der API (200 req/s, Burst 400),
+einmal vorübergehend mit 2.000/4.000, um die Skalierung dahinter zu sehen.
+
+| | Lauf 1: Throttling 200/400 | Lauf 2: Throttling 2.000/4.000 |
+|---|---|---|
+| k6-Schwellen (p95 < 500 ms, Fehler < 1 %) | verletzt (Exit 99) | eingehalten (Exit 0) |
+| Katalog-Dateien (`kind:catalog`) | 1.596.000 Requests, 0 Fehler, p95 3–4 ms | 1.702.000 Requests, 0 Fehler, p95 3–4 ms |
+| API (`kind:api`) | 208.000 Requests, **51 % mit 429** | 181.000 Requests, 0 Fehler, p95 127–132 ms |
+| API-Spitze (Minutenmittel) | 871 req/s | 694 req/s |
+| API 5xx | 0 | 0 |
+| λ `student` / `ical` max. gleichzeitig | 112 / 23 | 64 / 32 |
+| Lambda-Throttles, Lambda-Errors | 0, 0 | 0, 0 |
+| DynamoDB verbrauchte RCU / WCU, Throttle-Events | 108.000 / 79.000, 0 | 179.000 / 147.000, 0 |
+| Cache-Hit-Rate `/catalog/*` (`X-Cache`) | – (Metrik erst ab Lauf 2) | ≈ 100 % |
+
+p95/p99 sind Spannen über die 10 Tasks; k6 läuft in derselben Region, echte Smartphones sehen mehr Netzwerklatenz.
+
+![Lasttest dev: API-Anfragen und gleichzeitige Lambdas](docs/img/loadtest-dev-2026-12-08.png)
+
+**Was man sieht:**
+
+- **Die statischen Dateien tragen die Last (ADR 0013).** Rund 90 % aller Requests sind Termin-Dateien; CloudFront liefert
+  sie fast vollständig aus dem Cache, ohne Lambda und DynamoDB, auch beim Spike auf 10.000 VUs mit p95 ≤ 4 ms.
+- **Lambda skaliert unsichtbar mit:** Die gleichzeitigen Ausführungen folgen der Last (Diagramm) und bleiben mit
+  höchstens ~100 weit unter der Account-Quota von 1.000. Keine Throttles, keine Errors, DynamoDB on-demand ohne
+  Throttle-Events.
+- **Das API-Throttling greift, aber pro Route:** Die 200 req/s gelten für jede Route einzeln (HTTP-API-Stage-Default),
+  deshalb erreichte die API in Lauf 1 trotzdem 871 req/s. Beim Spike wurden 51 % der API-Requests mit 429 abgewiesen
+  (Access-Log: Abonnieren `PUT`/`DELETE` 68.000, `GET /me/subscriptions` 26.000, iCal 11.000). Wer ohne Signatur
+  bleibt, versucht `GET /me/subscriptions` beim nächsten Öffnen erneut; das verstärkt die Last auf dieser Route.
+- **Der Engpass ist also eine Einstellung, keine Kapazitätsgrenze:** Mit 2.000/4.000 lief derselbe Test fehlerfrei.
+- **`ical` ist der langsamste Pfad** (Lambda-Dauer p95 bis 629 ms, N+1 Abfragen je Feed); Kalender-Apps fragen aber
+  selten ab, siehe Kostenvergleich in #31.
+
+**Konsequenzen:** Das Throttling bleibt als Schutz vor Missbrauch und Kostenexplosion, wird für prod aber an der
+gemessenen Spitze ausgerichtet (Entscheidung in #30). Die Kosten der beiden Läufe stehen im Abschnitt Pricing (#31).
 
 ## Pricing
 
