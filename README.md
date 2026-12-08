@@ -345,17 +345,108 @@ deshalb die Zahl der Planaufrufe pro Nutzer und Tag und die Kurse pro Plan; das 
 
 ## Pricing
 
-Annahmen und Rechnung mit dem AWS Pricing Calculator, Preise `eu-central-1`. Alle Werte gelten für eine Instanz
-(ein Account, eine Umgebung).
+Kostenmodell als Skript statt Pricing Calculator: [`scripts/pricing.py`](scripts/pricing.py) enthält alle Annahmen
+und Listenpreise (AWS Price List API, `eu-central-1`, Stand 08.12.2026) und erzeugt die Tabellen unten. So sind die
+Annahmen versioniert und jede Änderung ist mit einem Aufruf neu gerechnet. Alle Werte in USD für eine Instanz
+(ein Account, eine Umgebung), Free Tier nur der dauerhafte (nicht die 12-Monats-Angebote).
 
-| Szenario | Nutzer | Annahmen | Kosten/Monat | Kosten/User/Monat |
+### Idle
+
+Cost Explorer, ruhiger Zeitraum 22.11.–07.12.2026 (16 Tage ohne Entwicklung), Kosten vor Credits: Die Dienste der App
+(S3, API Gateway, DynamoDB, Lambda, CloudFront, Cognito, CloudWatch, X-Ray, SNS) kosteten zusammen **0,0009 $**,
+hochgerechnet **< 0,01 $ pro Monat**. Ziel „Idle nahe 0 €“ erreicht. Dabei aufgefallen: eine nicht zum Projekt gehörende
+EC2-Instanz („Test-Server“, t3.micro in eu-north-1, SSH offen für `0.0.0.0/0`, ~12 $/Monat) aus einer Übung vom
+05.10.; am 08.12. beendet. Der Lastgenerator verursacht im Idle nur ECR-Speicher (ein Image, wenige Cent).
+
+**Bewusst vermieden, weil sie auch ohne Last kosten** ([ADR 0011](docs/decisions/0011-no-waf-no-nat.md)): NAT Gateway,
+Load Balancer, dauerhaft laufende Datenbank oder Tasks, WAF, Secrets Manager, Route-53-Hosted-Zone.
+
+### Annahmen (pro aktivem Nutzer und Semestermonat)
+
+| Annahme | Wert | Begründung |
+|---|---|---|
+| Nutzer = MAU | alle Studierenden | im Semester öffnet fast jeder die App mindestens einmal im Monat |
+| App-Öffnungen | 60 (3 pro Vorlesungstag, 20 Tage) | morgens, zwischen den Vorlesungen, abends |
+| Kurse pro Plan | 6 | typisches Semester |
+| Abo-Änderungen | 4 | vor allem zum Semesterstart |
+| Nutzer mit iCal-Abo | 30 % | ein Teil nutzt lieber die Kalender-App |
+| iCal-Abruf-Intervall | 60 min (Vergleich 15 min / 8 h) | Google fragt alle paar Stunden ab, Apple lässt 5–60 min zu |
+| Lambda-Dauer, Log-Volumen | 43,5 ms `student`, 150 ms `ical`; 900 B Log je Request | gemessen im Lasttest (#30) |
+| Dateigrößen | Termin-Datei 7,9 KB (0,8 KB gzip über CloudFront), iCal 3,8 KB je Kurs (unkomprimiert) | gemessen in dev |
+
+### Kosten je Szenario (Semestermonat, mit dauerhaftem Free Tier)
+
+| Szenario | Nutzer (MAU) | API-Requests | Kosten/Monat | ohne Cognito | Kosten/User/Monat |
+|---|---|---|---|---|---|
+| 1 Hochschule (HHN) | 8.000 | 2.240.000 | 11,28 $ | 11,28 $ | 0,14 ct |
+| 10 Hochschulen | 100.000 | 28.000.000 | 1.515,01 $ | 165,01 $ | 1,52 ct |
+| Alle deutschen Hochschulen | 2.900.000 | 812.000.000 | 48.786,50 $ | 5.436,50 $ | 1,68 ct |
+
+### Aufschlüsselung nach Dienst (Kosten/Monat, mit Free Tier)
+
+| Dienst | 1 Hochschule (HHN) | 10 Hochschulen | Alle deutschen Hochschulen |
+|---|---|---|---|
+| API Gateway | 2,69 $ | 33,60 $ | 974,40 $ |
+| Lambda | 0,25 $ | 11,79 $ | 496,98 $ |
+| DynamoDB | 2,13 $ | 26,63 $ | 772,17 $ |
+| CloudFront | 0,00 $ | 31,20 $ | 1.240,80 $ |
+| Datentransfer ab API | 0,00 $ | 36,40 $ | 1.286,24 $ |
+| Cognito (Essentials) | 0,00 $ | 1.350,00 $ | 43.350,00 $ |
+| CloudWatch Logs | 0,00 $ | 12,73 $ | 457,25 $ |
+| X-Ray | 6,22 $ | 12,66 $ | 208,66 $ |
+
+### Cognito: Essentials (heute) vs. Lite (nach 10.000 freien MAU)
+
+| Szenario | Essentials | Lite | Ersparnis |
+|---|---|---|---|
+| 1 Hochschule (HHN) | 0,00 $ | 0,00 $ | – |
+| 10 Hochschulen | 1.350,00 $ | 495,00 $ | 855,00 $ (63 %) |
+| Alle deutschen Hochschulen | 43.350,00 $ | 10.810,00 $ | 32.540,00 $ (75 %) |
+
+### Planabruf: statische Dateien (heute) vs. Lambda (`GET /me/schedule`)
+
+Nur der Planabruf (alle App-Öffnungen eines Monats). Listenpreis ohne Free Tier und, weil der Free Tier pro Account gilt, zusätzlich mit Free Tier, wenn der Planabruf ihn allein nutzt.
+
+| Szenario | statisch je Kurs (heute) | Lambda (vorher) | statisch gebündelt (Option) | mit Free Tier: heute / Lambda / gebündelt |
 |---|---|---|---|---|
-| Idle | 0 | nur Speicher (S3, DynamoDB, Logs, ECR) | TODO (Ziel < 1 €) | – |
-| 1 Hochschule (HHN) | ~8.000 | TODO Requests/User/Tag | TODO | TODO |
-| 10 Hochschulen | ~100.000 | TODO | TODO | TODO |
-| Alle deutschen Hochschulen | ~2,9 Mio. | TODO | TODO | TODO |
+| 1 Hochschule (HHN) | 7,41 $ (+21 %) | 6,11 $ | 5,01 $ (-18 %) | 2,73 $ / 2,95 $ / 2,73 $ |
+| 10 Hochschulen | 70,26 $ (+30 %) | 54,00 $ | 40,31 $ (-25 %) | 50,01 $ / 38,15 $ / 18,81 $ |
+| Alle deutschen Hochschulen | 1.865,13 $ (+34 %) | 1.393,68 $ | 996,52 $ (-28 %) | 1.763,95 $ / 1.375,49 $ / 879,30 $ |
 
-**Dienste mit Kosten auch ohne Last, die wir bewusst vermeiden:** NAT Gateway, Load Balancer, dauerhaft laufende
-Datenbank/Tasks, WAF, Secrets Manager, Route-53-Hosted-Zone (nur bei eigener Domain).
+### iCal: Lambda (heute) vs. CloudFront-Cache (TTL 60 min), 10 Hochschulen
 
-- TODO: Kosten des Lasttests, Cognito-MAU-Preise prüfen, Schwelle, ab der Serverless teurer wird als Container
+Nur die iCal-Abrufe, 30% der Nutzer mit Abo, Listenpreis ohne Free Tier.
+
+| Abruf-Intervall | Abrufe/Monat | Lambda (heute) | Lambda + gzip | Cache | Cache + gzip |
+|---|---|---|---|---|---|
+| 15 min | 86.400.000 | 510,43 $ | 352,27 $ (-31 %) | 359,02 $ (-30 %) | 209,65 $ (-59 %) |
+| 60 min | 21.600.000 | 132,22 $ | 92,68 $ (-30 %) | 155,68 $ (+18 %) | 118,34 $ (-11 %) |
+| 480 min | 2.700.000 | 21,91 $ | 16,97 $ (-23 %) | 24,85 $ (+13 %) | 20,18 $ (-8 %) |
+
+### Schwelle: ab wann Container günstiger wären
+
+Mindestbetrieb mit Containern (2 Fargate-Tasks à 0,25 vCPU/0,5 GB, 1 ALB mit 1 LCU, rund um die Uhr): 42,13 $/Monat. API Gateway + Lambda kosten 1,55 $ je Mio. Requests. Gleichstand bei rund 27.269.858 API-Requests/Monat (≈ 11 req/s im Mittel).
+
+### Was daraus folgt
+
+- **Cognito ist ab 10 Hochschulen fast die ganze Rechnung** (je rund 89 %): Essentials kostet 0,015 $ pro MAU nach
+  10.000 freien. Die Stufe Lite kostet 63–75 % weniger, bietet aber nur die klassische Hosted UI statt Managed Login.
+  Für eine Hochschule (8.000 MAU) ist Cognito kostenlos.
+- **Bei einer Hochschule ist X-Ray der größte Posten** (6 von 11 $): Lambda zeichnet standardmäßig 1 Request pro
+  Sekunde plus 5 % auf. In prod reicht eine niedrigere Sampling-Rate; das Dashboard braucht X-Ray nicht.
+- **Planabruf (ADR 0013): Eine Datei pro Kurs ist zum Listenpreis 21–34 % teurer als der alte Lambda-Weg.** CloudFront
+  kostet pro Request so viel wie API Gateway, und der Plan lädt 6 Dateien statt einem Request. Bei einer Hochschule
+  gleicht der Free Tier von CloudFront das aus. Der Grund für ADR 0013 war die Last (Lasttest: Lambda-Concurrency und
+  DynamoDB bleiben beim Spike ruhig, p95 ≤ 4 ms), nicht der Preis. Mit **einer Datei pro Studiengang und Semester**
+  wäre der statische Weg auch 18–28 % günstiger als Lambda; das wäre die nächste Optimierung.
+- **iCal: gzip in der Lambda spart 23–31 %** ohne neue Infrastruktur, weil die Datenübertragung dominiert und API
+  Gateway nicht komprimiert. Ein CloudFront-Cache lohnt sich erst, wenn Kalender-Apps öfter abfragen, als die TTL lang
+  ist (bei 15 min: −59 % mit gzip); bei stündlichem Abruf trifft der Cache nie und kostet extra.
+- **Container statt Lambda:** Der Gleichstand liegt bei rund 27 Mio. API-Requests im Monat, also etwa bei 10
+  Hochschulen. Container müssten aber für die Spitze zum Semesterstart ausgelegt sein (Lasttest: ~700 req/s für die
+  API), nicht für den Mittelwert von 11 req/s; damit bleibt Lambda bis deutlich darüber günstiger und braucht keinen
+  Betrieb.
+- **Kosten pro Nutzer:** 0,14 ct im Monat bei einer Hochschule, 1,5–1,7 ct darüber, davon über 1 ct Cognito.
+
+Kosten des Lasttests: siehe [Scalability & Load Testing](#scalability--load-testing) (≈ 7,30 $ Listenpreis, ≈ 1,20 $
+außerhalb des Free Tiers).

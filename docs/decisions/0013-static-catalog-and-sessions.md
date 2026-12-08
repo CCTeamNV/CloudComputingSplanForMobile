@@ -110,3 +110,12 @@ Ergänzt ADR 0003 (Zugriffsmuster des persönlichen Plans) und ADR 0008 (Routen 
   SSM-Parameter (neuer Provider `hashicorp/tls`). Lokale Entwicklung braucht einen
   Vite-Proxy auf `/catalog`, weil die Dateien ohne CORS-Header ausgeliefert werden.
 - Betroffen sind #12, #13, #15, #16, #21 und #30. `docs/api.yaml` wird vor der Umsetzung per PR angepasst.
+
+## Nachtrag 08.12.2026: Messung und Kosten
+
+Der Lasttest (#30) bestätigt die Entscheidung für die Last: Beim Spike auf 10.000 VUs lieferte CloudFront die Dateien
+mit p95 ≤ 4 ms aus dem Cache, Lambda und DynamoDB blieben ruhig. Die Kostenrechnung (#31, README Pricing) zeigt aber:
+CloudFront kostet in Frankfurt pro Request so viel wie API Gateway, und eine Datei pro Kurs bedeutet 6 Requests pro
+Planaufruf. Zum Listenpreis ist der Weg deshalb 21–34 % teurer als der alte Lambda-Weg; bei einer Hochschule gleicht
+der Free Tier das aus. Eine Datei pro Studiengang und Semester wäre 18–28 % günstiger als Lambda und ist die naheliegende
+nächste Optimierung, falls die Kosten relevant werden.
