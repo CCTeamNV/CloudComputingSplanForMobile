@@ -191,7 +191,33 @@ Cognito-User gilt als Erfolg. Danach meldet die App den Nutzer ab. Ein schon aus
 60 Minuten gültig, eine ausgestellte Katalog-Signatur bis zu 1 Stunde (nur Kurs- und Termindaten, ADR 0013).
 Die Hochschul-Mail ist danach wieder frei für eine neue Registrierung.
 
-- TODO: IAM-Policies je Rolle als Tabelle ergänzen, sobald sie in Terraform stehen
+### IAM-Rechte je Rolle
+
+Stand des Terraform-Codes (`infra/modules/*`). Jede Lambda hat zusätzlich nur `logs:CreateLogStream`/`PutLogEvents` auf
+ihre eigene Log-Gruppe und `xray:PutTraceSegments`/`PutTelemetryRecords` (X-Ray kennt keine Ressourcen-Rechte, daher
+`*`). „Tabelle“ heißt die DynamoDB-Tabelle der Umgebung samt ihrer zwei Indizes.
+
+| Rolle | Rechte | Ressource |
+|---|---|---|
+| λ `student` | `dynamodb:Query`, `GetItem`, `PutItem`, `DeleteItem` | Tabelle |
+| | `ssm:GetParameter` | nur der Parameter mit dem Signaturschlüssel für `/catalog/*` |
+| | `cognito-idp:AdminDeleteUser` | nur der User Pool der Umgebung (Account löschen) |
+| λ `lecturer` | `dynamodb:GetItem`, `Query`, `UpdateItem` | Tabelle |
+| λ `admin` | `dynamodb:GetItem`, `Query`, `PutItem`, `UpdateItem`, `DeleteItem`, `BatchWriteItem` | Tabelle |
+| | `cognito-idp:ListUsers`, `AdminListGroupsForUser`, `AdminAddUserToGroup`, `AdminRemoveUserFromGroup` | nur der User Pool |
+| λ `ical` | `dynamodb:GetItem`, `Query` (nur lesen) | Tabelle |
+| λ `catalog` | `dynamodb:Query`, `GetItem` | Tabelle |
+| | `dynamodb:DescribeStream`, `GetRecords`, `GetShardIterator`, `ListStreams` | nur der Stream der Tabelle |
+| | `s3:PutObject`, `DeleteObject` | nur `catalog/*` im Frontend-Bucket |
+| λ `pre-signup`, λ `health` | keine weiteren | – |
+| CloudFront (OAC) | `s3:GetObject` | Frontend-Bucket, nur für diese Distribution (`AWS:SourceArn`) |
+| k6 Execution-Rolle | `ecr:BatchGetImage`, `GetDownloadUrlForLayer`; `logs:CreateLogStream`, `PutLogEvents`; `ecr:GetAuthorizationToken` (ohne Ressourcen-Rechte, `*`) | ECR-Repo und Log-Gruppe des Lastgenerators; keine Task-Rolle |
+| CI `splan-gha-plan` | `ReadOnlyAccess` + State-Bucket | nur PRs und `main` dieses Repos (OIDC-`sub`) |
+| CI `splan-gha-apply-<env>` | `AdministratorAccess` (bewusst, s. u.) | nur Jobs im GitHub-Environment `<env>`; prod nur Tags `v*` mit Freigabe |
+
+Bewusste Ausnahme: Die Apply-Rollen brauchen weitreichende Rechte, weil Terraform IAM-Rollen für die Lambdas anlegt. Die
+Absicherung liegt in der Vertrauensbeziehung (OIDC nur aus dem jeweiligen Environment, prod mit manueller Freigabe;
+nachgewiesen in #24). Verbesserung, falls Zeit bleibt: eine Permissions Boundary für alle von Terraform erzeugten Rollen.
 
 ## Monitoring
 
