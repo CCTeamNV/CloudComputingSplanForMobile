@@ -1,5 +1,6 @@
 import { beforeEach, mock, test } from 'node:test'
 import assert from 'node:assert/strict'
+import { gunzipSync } from 'node:zlib'
 import type { APIGatewayProxyEventV2, APIGatewayProxyStructuredResultV2 } from 'aws-lambda'
 import type { Session } from '../../shared/api.ts'
 import { db } from '../../shared/db.ts'
@@ -106,9 +107,10 @@ beforeEach(() => {
   })
 })
 
-const get = async (token: string) =>
+const get = async (token: string, headers: Record<string, string> = {}) =>
   (await handler({
     pathParameters: { token },
+    headers,
   } as unknown as APIGatewayProxyEventV2)) as APIGatewayProxyStructuredResultV2
 
 test('valid token returns the calendar, unknown and malformed tokens the same 404', async () => {
@@ -121,4 +123,13 @@ test('valid token returns the calendar, unknown and malformed tokens the same 40
   const malformed = await get('../../etc')
   assert.equal(unknown.statusCode, 404)
   assert.deepEqual(malformed, unknown)
+})
+
+test('the feed is gzipped when the client accepts it, and identical after unzipping', async () => {
+  const plain = await get(TOKEN)
+  const zipped = await get(TOKEN, { 'accept-encoding': 'gzip, deflate, br' })
+  assert.equal(zipped.headers?.['content-encoding'], 'gzip')
+  assert.equal(zipped.isBase64Encoded, true)
+  assert.equal(gunzipSync(Buffer.from(String(zipped.body), 'base64')).toString(), plain.body)
+  assert.equal(plain.headers?.['content-encoding'], undefined)
 })
