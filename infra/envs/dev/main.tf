@@ -71,6 +71,21 @@ output "dashboard_url" {
   value = module.app.dashboard_url
 }
 
+# k6 load generator (#28), only in the reference account (ADR 0012); load tests run against dev.
+data "aws_caller_identity" "current" {}
+
+module "loadtest" {
+  source = "../../modules/loadtest"
+  count  = data.aws_caller_identity.current.account_id == "048861330600" ? 1 : 0
+
+  env = "dev"
+}
+
+# Read by scripts/loadtest.sh; null in other accounts.
+output "loadtest" {
+  value = one(module.loadtest[*])
+}
+
 # Resources moved into modules/app (#24); keeps the existing dev resources instead of recreating them.
 moved {
   from = module.api
