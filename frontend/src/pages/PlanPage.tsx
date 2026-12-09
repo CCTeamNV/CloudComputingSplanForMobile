@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import {
   addDays,
+  cachedSchedule,
   berlinDay,
   berlinTime,
   currentOrNext,
@@ -30,8 +31,13 @@ const dayShort = new Intl.DateTimeFormat('de-DE', {
 })
 // Days are `yyyy-MM-dd`; noon UTC formats as that same calendar day everywhere.
 const asDate = (day: string) => new Date(`${day}T12:00:00Z`)
+const savedFormat = new Intl.DateTimeFormat('de-DE', {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+  timeZone: 'Europe/Berlin',
+})
 
-type Load = { state: 'loading' } | { state: 'error' } | { state: 'ok'; sessions: PublicSession[] }
+type Load = { state: 'loading' } | { state: 'error' } | { state: 'ok'; sessions: PublicSession[]; savedAt?: string }
 
 function SessionCard({
   s,
@@ -104,7 +110,11 @@ export default function PlanPage() {
   useEffect(() => {
     loadSchedule()
       .then((sessions) => setLoad({ state: 'ok', sessions }))
-      .catch(() => setLoad({ state: 'error' }))
+      .catch(() => {
+        // Offline (or the API is down): the last loaded plan, marked with its age (#35).
+        const cached = cachedSchedule()
+        setLoad(cached ? { state: 'ok', ...cached } : { state: 'error' })
+      })
   }, [reload])
 
   const step = view === 'day' ? 1 : 7
@@ -167,6 +177,20 @@ export default function PlanPage() {
           ))}
         </div>
       </div>
+
+      {load.state === 'ok' && load.savedAt && (
+        <p role="status" className="rounded-md border bg-muted px-3 py-2 text-sm">
+          Nicht aktuell: Stand von {savedFormat.format(new Date(load.savedAt))}. Ausfälle und Raumänderungen seitdem
+          fehlen.{' '}
+          <button
+            type="button"
+            className="font-medium underline underline-offset-4"
+            onClick={() => setReload((n) => n + 1)}
+          >
+            Neu laden
+          </button>
+        </p>
+      )}
 
       {load.state === 'error' ? (
         <div role="alert" className="space-y-2 rounded-md border p-4 text-sm">

@@ -266,7 +266,9 @@ React-PWA mit Vite, Tailwind und shadcn/ui ([ADR 0009](docs/decisions/0009-react
 - **Admin-/Dozentenbereich (`/admin`, desktop-optimiert):** Tabellen und Formulare für Kurse, Termine, Rollen;
   Dozierende sehen nur ihre Kurse.
 - **Installierbar (PWA):** Web-App-Manifest, Icons (auch maskierbar für Android), `apple-touch-icon` für iOS.
-  Ohne Service Worker; Offline-Cache ist Nice-to-have (#35). Ohne Verbindung zeigt die App einen Hinweis.
+- **Offline (#35):** Ein Service Worker (`vite-plugin-pwa`) hält die App selbst vor; der zuletzt geladene Plan liegt im
+  Gerät und erscheint ohne Netz mit dem Hinweis „Nicht aktuell: Stand von …“. Die Katalog-Dateien cacht der Service
+  Worker bewusst nicht (stündlich wechselnde Signatur). Beim Abmelden wird der gespeicherte Plan gelöscht.
 - **Dark Mode** nach Systemeinstellung, auch für native Elemente (`color-scheme`); sichtbarer Tastaturfokus.
 - **Barrierefreiheit:** shadcn/ui basiert auf Radix (Tastatur, ARIA), Tabellen mit `caption` und Spaltenköpfen,
   Statusmeldungen mit `role="status"`/`role="alert"`.

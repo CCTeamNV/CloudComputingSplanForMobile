@@ -1,4 +1,5 @@
 // Personal schedule built in the client from the static session files (ADR 0013), in German local time.
+import { PLAN_CACHE } from '@/auth'
 import { catalogFile, getSubscriptions } from './catalog'
 import type { components } from './schema'
 
@@ -45,8 +46,25 @@ export const currentOrNext = (sessions: PublicSession[], now: Date): PublicSessi
 export const recentlyChanged = (s: PublicSession, now: Date, hours = 48): boolean =>
   now.getTime() - new Date(s.updatedAt).getTime() < hours * 3_600_000
 
-/** Subscriptions first (they bring the signature), then one file per course in parallel. */
+/** Subscriptions first (they bring the signature), then one file per course in parallel; kept for offline use. */
 export async function loadSchedule(): Promise<PublicSession[]> {
   const courses = await getSubscriptions()
-  return mergeSessions(await Promise.all(courses.map((c) => catalogFile<PublicSession[]>(`sessions/${c.id}.json`))))
+  const sessions = mergeSessions(
+    await Promise.all(courses.map((c) => catalogFile<PublicSession[]>(`sessions/${c.id}.json`))),
+  )
+  try {
+    localStorage.setItem(PLAN_CACHE, JSON.stringify({ savedAt: new Date().toISOString(), sessions }))
+  } catch {
+    // storage full or private mode: works, just not offline
+  }
+  return sessions
+}
+
+/** The plan of the last successful load, if any (#35). */
+export const cachedSchedule = (): { savedAt: string; sessions: PublicSession[] } | null => {
+  try {
+    return JSON.parse(localStorage.getItem(PLAN_CACHE) ?? 'null') as { savedAt: string; sessions: PublicSession[] }
+  } catch {
+    return null
+  }
 }

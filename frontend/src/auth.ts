@@ -34,9 +34,11 @@ const load = (): Tokens | null => {
 }
 const save = (t: Tokens) => localStorage.setItem(TOKENS, JSON.stringify(t))
 export const ICAL_URL = 'splan.icalUrl' // the secret feed URL is shown only once by the API, so the device keeps it
+export const PLAN_CACHE = 'splan.plan' // last loaded plan for offline use (#35)
 export const clearSession = () => {
   localStorage.removeItem(TOKENS)
   localStorage.removeItem(ICAL_URL) // the next user of this device must not see it
+  localStorage.removeItem(PLAN_CACHE)
 }
 
 const claims = (jwt: string): Record<string, unknown> => {
