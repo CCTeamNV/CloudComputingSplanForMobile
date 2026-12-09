@@ -29,3 +29,10 @@ Cognito User Pool, öffentlicher App-Client ohne Secret (PKCE):
 
 - Rollenwechsel greift erst nach Token-Refresh (max. 1 h Access-Token-Laufzeit).
 - Cognito-Standard-E-Mail hat ein niedriges Tageslimit; Testuser legt das Seed-Skript ohne E-Mail an.
+
+## Nachtrag 2026-12-09: zwei bewusste Ausnahmen
+
+- Die Domain-Prüfung der Pre-Sign-up-Lambda gilt nur für die Selbstregistrierung. Nutzer, die per `AdminCreateUser`
+  angelegt werden (Seed-Skript, braucht IAM-Rechte), überspringen sie; sonst ließe sich prod nicht seeden (#64).
+- In dev gibt es einen zweiten App-Client mit `USER_PASSWORD_AUTH` nur für den Lasttest, weil k6 kein SRP kann (#29).
+  Der Web-Client und prod bleiben bei SRP mit Managed Login.

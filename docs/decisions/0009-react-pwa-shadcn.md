@@ -24,7 +24,8 @@ Auth im Frontend: siehe Nachtrag vom 2026-11-14.
 ## Konsequenzen
 
 - Installierbar, ein Codebase für alle Geräte; Push auf iOS nur bei installierter PWA (Nice-to-have).
-- Offline-Cache ist mit `vite-plugin-pwa` später günstig nachrüstbar.
+- Offline-Cache mit `vite-plugin-pwa` nachgerüstet (#35): Service Worker für die App-Hülle, der zuletzt geladene
+  Plan liegt im Gerät.
 - Ausblenden im UI ist kein Schutz; die Autorisierung liegt im Backend (ADR 0006).
 
 ## Nachtrag 2026-11-14: Login ohne Auth-Bibliothek

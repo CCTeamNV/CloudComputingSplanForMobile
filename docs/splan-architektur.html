@@ -235,11 +235,12 @@
 
 <main>
   <header>
-    <div class="eyebrow">Stand 07.12.2026 · Account 048861330600 · eu-central-1 · dev und prod</div>
+    <div class="eyebrow">Stand 09.12.2026 · Account 048861330600 · eu-central-1 · dev und prod</div>
     <h1>SPLAN Mobile: Zielarchitektur und heutiger Stand</h1>
     <p class="lead">
-      Das Bild zeigt die fertige Anwendung. Bis auf den Lasttest läuft alles, in dev und seit <code>v0.1.0</code> auch in
-      prod: App mit Login, alle 7 Lambda-Funktionen, Katalog-Dateien, Kalender-Abo, Dashboard und Alarme per E-Mail.
+      Das Bild zeigt die fertige Anwendung, und alles darin läuft: in dev und seit <code>v0.1.0</code> auch in prod die App
+      mit Login, alle 7 Lambda-Funktionen, Katalog-Dateien, Kalender-Abo, Dashboard und Alarme per E-Mail; in dev
+      zusätzlich der Lastgenerator auf Fargate, der die App mit bis zu 10.000 virtuellen Nutzern getestet hat.
     </p>
   </header>
 
@@ -249,7 +250,7 @@
         class="arch"
         viewBox="0 0 1120 735"
         role="img"
-        aria-label="AWS-Zielarchitektur der Stundenplan-App. Webseite mit Login, Benutzerverwaltung, API Gateway, alle Lambda-Funktionen, DynamoDB mit Stream, signierte Katalog-Dateien, X-Ray, CloudWatch-Dashboard und Alarme per SNS laufen in dev und prod. Nur der Lasttest auf ECS Fargate fehlt noch."
+        aria-label="AWS-Zielarchitektur der Stundenplan-App. Webseite mit Login, Benutzerverwaltung, API Gateway, alle Lambda-Funktionen, DynamoDB mit Stream, signierte Katalog-Dateien, X-Ray, CloudWatch-Dashboard und Alarme per SNS laufen in dev und prod. Der k6-Lastgenerator auf ECS Fargate läuft nur während eines Tests."
       >
         <defs>
           <marker
@@ -301,7 +302,7 @@
         <line class="on" x1="510" y1="598" x2="510" y2="649" marker-end="url(#a-on)" />
         <line class="on" x1="600" y1="598" x2="600" y2="649" marker-end="url(#a-on)" />
         <line class="on" x1="700" y1="675" x2="759" y2="675" marker-end="url(#a-on)" />
-        <line class="off" x1="310" y1="650" x2="310" y2="599" marker-end="url(#a-off)" />
+        <line class="on" x1="310" y1="650" x2="310" y2="599" marker-end="url(#a-on)" />
 
         <text class="l" x="195" y="102">App, /catalog</text>
         <text class="l" x="195" y="217">Anmeldung</text>
@@ -375,9 +376,9 @@
         <text class="s" x="830" y="496">Seed-Daten, Stream</text>
 
         <!-- operations row -->
-        <rect class="todo" x="240" y="650" width="140" height="50" rx="4" />
-        <text class="t" x="310" y="670">○ ECS Fargate</text>
-        <text class="s" x="310" y="687">k6 aus ECR, on demand</text>
+        <rect class="live" x="240" y="650" width="140" height="50" rx="4" />
+        <text class="t" x="310" y="670">✓ ECS Fargate</text>
+        <text class="s" x="310" y="687">k6, nur im Test (dev)</text>
         <rect class="live" x="430" y="650" width="145" height="50" rx="4" />
         <text class="t" x="502" y="670">✓ X-Ray</text>
         <text class="s" x="502" y="687">ab Lambda bis DynamoDB</text>
@@ -408,7 +409,7 @@
       CloudFront, mit einer signierten URL aus <code>GET /me/subscriptions</code>. Abos, Absagen, Raumänderungen und
       Admin-Änderungen laufen über die API in die Datenbank, und die Lambda <code>catalog</code> schreibt daraus in
       etwa 1–2 Minuten neue Dateien. Kalender-Apps holen den Plan über <code>/ical/{token}</code>. Fehler und ein
-      hängender Stream lösen einen Alarm per E-Mail aus. Gestrichelt ist nur noch der Lasttest.
+      hängender Stream lösen einen Alarm per E-Mail aus. Der Lastgenerator auf Fargate läuft nur während eines Tests.
     </figcaption>
   </figure>
 
@@ -420,28 +421,30 @@
         <li><b>7 Lambda-Funktionen und Katalog-Dateien</b><span>Rechte im Backend geprüft; <code>/catalog/*</code> nur mit Signatur, Änderungen in 1–2 Minuten in den Dateien.</span></li>
         <li><b>Monitoring</b><span>Dashboard je Umgebung, Alarme auf 5xx-Rate, p95-Latenz, Publisher-Fehler und <code>IteratorAge</code>, Mail per SNS; Alarm-Test bestanden.</span></li>
         <li><b>dev und prod</b><span>Ein Terraform-Modul, nur Variablen verschieden; <code>main</code> deployt dev, Tag <code>v*</code> nach Freigabe prod.</span></li>
+        <li><b>Lasttest</b><span>10 Fargate-Tasks, bis 10.000 VUs: Katalog p95 ≤ 4 ms ohne Fehler, Lambda max. ~100 gleichzeitig; Engpass war das Throttling pro Route (#30).</span></li>
+        <li><b>Preisrechnung</b><span>Idle &lt; 0,01 $/Monat; 1 Hochschule ~11 $/Monat, ab 10 Hochschulen dominiert Cognito (#31).</span></li>
       </ul>
     </section>
     <section class="b">
       <h2>◐ Da, aber unvollständig</h2>
       <ul>
         <li><b>UX-Abnahme</b><span>Test auf iPhone und Android und Usability-Test mit 3 Kommiliton:innen fehlen; Leitfaden und Protokollvorlage liegen bereit (#26, PR #70).</span></li>
-        <li><b>Release</b><span>prod läuft mit <code>v0.1.0</code>; <code>v1.0.0</code> nach den Gerätetests (#27).</span></li>
+        <li><b>Release</b><span>prod läuft mit <code>v0.1.0</code>; <code>v1.0.0</code> nach den Gerätetests (#27), bringt gzip für iCal und die neue Drosselung mit.</span></li>
+        <li><b>Nice-to-haves</b><span>Offline-Plan als PR #79 (#35); Benachrichtigungen bei Ausfall als ADR-Vorschlag 0014 (#36).</span></li>
       </ul>
     </section>
     <section class="c">
       <h2>○ Fehlt noch</h2>
       <ul>
-        <li><b>Lasttest</b><span>Fargate-Modul, k6-Szenarien, Testläufe gegen dev (#28–#30)</span></li>
         <li><b>Zweiter Account</b><span>Setup und Deploy im Account des Teampartners (#5)</span></li>
-        <li><b>Abschluss</b><span>Pricing (#31), destroy → apply (#33), README und Präsentation (#34)</span></li>
+        <li><b>Abschluss</b><span>destroy → apply (#33), Screenshots (#32), README und Präsentation (#34)</span></li>
       </ul>
     </section>
   </div>
 
   <p class="foot">
-    Quelle: Live-Prüfungen in dev und prod zwischen 09.11. und 07.12.2026 (Lambda-Aufrufe, CloudFront, Logs, Alarm-Test,
-    X-Ray, Lighthouse), Repository und GitHub-Issues. Geprüft wurde nur der Referenz-Account. Kurse und Termine folgen ADR 0013. Die Lambda
+    Quelle: Live-Prüfungen in dev und prod zwischen 09.11. und 09.12.2026 (Lambda-Aufrufe, CloudFront, Logs, Alarm-Test,
+    X-Ray, Lighthouse, Lasttest, Cost Explorer), Repository und GitHub-Issues. Geprüft wurde nur der Referenz-Account. Kurse und Termine folgen ADR 0013. Die Lambda
     <code>health</code> ist ein technischer Test und gehört nicht zu den Fachfunktionen.
   </p>
 </main>

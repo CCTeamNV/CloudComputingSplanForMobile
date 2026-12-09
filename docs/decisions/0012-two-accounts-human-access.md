@@ -35,3 +35,7 @@ Root-Access-Keys werden gelöscht, Root nur mit MFA und nur für Account-Aufgabe
 - Die Instanzen haben getrennte Cognito-User und Daten; das Seed-Skript sorgt für denselben Ausgangsstand.
 - CI braucht pro Account eine Rollen-ARN (GitHub-Variable, kein Secret).
 - AdministratorAccess für Menschen ist bewusst grob; Least Privilege gilt für alle Maschinenrollen (Lambdas, CI).
+
+## Stand 2026-12-09
+
+Der zweite Account ist noch nicht eingerichtet (#5); bis dahin deployt die CI nur in den Referenz-Account.

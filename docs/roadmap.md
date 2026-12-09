@@ -4,11 +4,10 @@ Rollen: **A** = Frontend/UX, **B** = Infra/Backend. B und bisher auch A hat Noa 
 Jeder PR wird von der anderen Person reviewt. Jede Person betreibt dev und prod im eigenen Account (ADR 0012).
 Grundsatz: früh deployen, jede Woche läuft `main` auf dev.
 
-Stand: 07.12.2026. M0–M2 fertig, M3 bis auf Gerätetests/Usability (#26) und `v1.0.0` (#27). dev und prod laufen
-(prod seit `v0.1.0`: https://d2o98an275iuyv.cloudfront.net, am 07.12. geprüft). Leitfaden, Protokoll und
-Auswertung für den Usability-Test liegen als PR #70 zum Review. Seit dem 21.11. kein weiterer Fortschritt im Code:
-M3 (bis 13.12.) und M4 Lasttest (bis 20.12., noch nicht begonnen) sind knapp. Nächste Schritte: #26 und #27 diese
-Woche abschließen, parallel mit #28 beginnen; zur Not reicht der Puffer (21.12.–06.01.) für den Rest von M4.
+Stand: 09.12.2026. M0–M2 und M4 fertig, M3 bis auf Gerätetests/Usability (#26) und `v1.0.0` (#27). Lasttest mit zwei
+Läufen bis 10.000 VUs (#30) und Preisrechnung (#31) liegen im README. Nice-to-have Offline-Cache (#35) als PR #79,
+für Benachrichtigungen (#36) ein ADR-Vorschlag (0014). Offen bis zur Abgabe: #26 (Teampartner), #27, #32, #33
+(dev ~20 min weg, Zeitfenster absprechen), #34 und #5 (zweiter Account).
 
 ## M0: Fundament (bis 01.11.)
 
@@ -53,9 +52,11 @@ Projekt:
 
 ## M4: Lasttest (bis 20.12.)
 
-- [ ] B: Modul `loadtest` (VPC mit öffentlichen Subnetzen, ECR, Fargate-Task), Startskript für N Tasks (#28)
-- [ ] A: k6-Szenario „Semesterstart 7:45 Uhr“ + Spike, Testuser-Tokens im Setup (#29)
-- [ ] A+B: Testläufe gegen dev, Dashboards und k6-Ergebnisse sichern, Engpässe beheben (#30)
+- [x] B: Modul `loadtest` (VPC mit öffentlichen Subnetzen, ECR, Fargate-Task), Startskript für N Tasks (#72, #74;
+  Nachweis „destroy entfernt alles“ mit #33)
+- [x] A: k6-Szenario „Semesterstart 7:45 Uhr“ + Spike, Testuser-Tokens im Setup über eigenen Cognito-Client nur in dev (#73)
+- [x] A+B: Testläufe gegen dev, Dashboards und k6-Ergebnisse sichern, Engpässe beheben (#75): Throttling pro Route
+  als Engpass, prod danach auf 1000/2000 (#78)
 
 ## Puffer (21.12.–06.01.)
 
@@ -63,15 +64,17 @@ Nur Fehlerbehebung. Nice-to-haves (Offline-Cache, Benachrichtigungen) nur, wenn 
 
 ## M5: Dokumentation und Präsentation (bis 15.01.)
 
-- [ ] A+B: Pricing-Szenarien mit AWS Pricing Calculator, Kosten des Lasttests (#31)
+- [x] A+B: Pricing-Szenarien (Modell `scripts/pricing.py` statt Pricing Calculator), Kosten des Lasttests (#75, #76);
+  daraus gzip für iCal umgesetzt (#78)
 - [ ] A: Screenshots für User Experience (#32)
 - [ ] B: `destroy` → `apply` auf leerem Zustand durchspielen und dokumentieren (#33; prod hat Cognito-Löschschutz,
   siehe `infra/envs/prod/README.md`)
-- [ ] A+B: alle README-TODOs schließen, Architekturdiagramm aktualisieren (Stand: `docs/splan-architektur.html`), Präsentation proben (#34)
+- [ ] A+B: alle README-TODOs schließen, Architekturdiagramm aktualisieren (Stand: `docs/splan-architektur.html`), Präsentation proben (#34);
+  IAM-Tabelle im Security-Abschnitt erledigt (#77)
 
 ## 18.01.2027: Abgabe
 
 ## Backlog (Nice-to-have)
 
-- Offline-Cache mit `vite-plugin-pwa` (#35)
-- Benachrichtigung bei Ausfall abonnierter Kurse (E-Mail via SES oder Web-Push) (#36)
+- [ ] Offline-Cache: Service Worker (`vite-plugin-pwa`) und zuletzt geladener Plan mit Stand (#35, PR #79)
+- [ ] Benachrichtigung bei Ausfall abonnierter Kurse (#36): Variantenvergleich in ADR 0014 (vorgeschlagen)

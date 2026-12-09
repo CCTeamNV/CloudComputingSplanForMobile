@@ -313,9 +313,26 @@ export interface paths {
         };
         /**
          * Personal iCal feed
-         * @description Sessions from 4 weeks ago until 6 months ahead. Cancelled sessions have `STATUS:CANCELLED`.
+         * @description Sessions from 4 weeks ago until 6 months ahead. Cancelled sessions have `STATUS:CANCELLED`. Gzip-compressed (`Content-Encoding: gzip`) when the request sends `Accept-Encoding: gzip`.
          */
         get: operations["getIcalFeed"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Liveness check */
+        get: operations["getHealth"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1004,6 +1021,31 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    getHealth: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "ok";
+                        /** Format: date-time */
+                        time: string;
+                    };
+                };
             };
         };
     };
