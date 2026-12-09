@@ -1,4 +1,5 @@
 // Lambda ical: personal calendar feed behind a secret token URL, no JWT (ADR 0007).
+import { gzipSync } from 'node:zlib'
 import { Logger } from '@aws-lambda-powertools/logger'
 import { Tracer } from '@aws-lambda-powertools/tracer'
 import { GetCommand } from '@aws-sdk/lib-dynamodb'
@@ -110,11 +111,18 @@ export const handler = async (event: APIGatewayProxyEventV2): Promise<APIGateway
     const sessions = (await Promise.all(courseIds.map((id) => sessionsInRange(id, from, to)))).flat()
     sessions.sort((a, b) => a.start.localeCompare(b.start))
 
-    return {
-      statusCode: 200,
-      headers: { 'content-type': 'text/calendar; charset=utf-8', 'cache-control': 'private, max-age=900' },
-      body: toIcs(sessions, now),
+    const ics = toIcs(sessions, now)
+    const headers = {
+      'content-type': 'text/calendar; charset=utf-8',
+      'cache-control': 'private, max-age=900',
+      vary: 'accept-encoding',
     }
+    // API Gateway does not compress; gzip shrinks the feed by ~90 % and data transfer dominates its cost (README Pricing).
+    if (/\bgzip\b/.test(event.headers?.['accept-encoding'] ?? '')) {
+      const body = gzipSync(ics).toString('base64')
+      return { statusCode: 200, headers: { ...headers, 'content-encoding': 'gzip' }, isBase64Encoded: true, body }
+    }
+    return { statusCode: 200, headers, body: ics }
   } catch (err) {
     logger.error('feed failed', { error: err as Error })
     return {

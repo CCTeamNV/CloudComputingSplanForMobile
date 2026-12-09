@@ -43,8 +43,10 @@ module "app" {
   allowed_email_domains  = ["hs-heilbronn.de"]
   deletion_protection    = true
   point_in_time_recovery = true
-  throttle_rate_limit    = 200
-  throttle_burst_limit   = 400
+  # Per route, not per API (load test #30: peak ~700 req/s over all routes at 10,000 VUs). 2x headroom keeps the cap
+  # against runaway cost without rejecting real users at semester start.
+  throttle_rate_limit  = 1000
+  throttle_burst_limit = 2000
 }
 
 output "api_url" {
