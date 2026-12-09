@@ -18,7 +18,8 @@ Die Plattform soll im Idle fast nichts kosten. Einige übliche Bausteine kosten 
 | Route-53-Hosted-Zone | 0,50 $/Monat | weglassen | CloudFront-Standarddomain |
 | Dauerhafte DB/Tasks | variabel | weglassen | DynamoDB on-demand, Fargate nur im Lasttest |
 
-Preise vor der Präsentation mit dem AWS Pricing Calculator prüfen.
+Preise geprüft am 08.12.2026 über die AWS Price List API (`scripts/pricing.py`, README Pricing). Der ALB kostet in
+Frankfurt 0,027 $/h (~20 $/Monat) plus LCU; als Schwelle für Container siehe README Pricing.
 
 ## Konsequenzen
 

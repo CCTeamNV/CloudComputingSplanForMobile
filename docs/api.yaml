@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: SPLAN for Mobile API
-  version: 0.1.0
+  version: 0.2.0
   description: |
     Contract between frontend and backend. Change it via PR before implementing.
 
@@ -36,6 +36,8 @@ tags:
     description: Lambda `admin`, group `admin`
   - name: ical
     description: Lambda `ical`, no JWT, secret token in URL (ADR 0007)
+  - name: health
+    description: Lambda `health`, public liveness check used by the CI smoke test
 
 paths:
   /catalog/programs.json:
@@ -439,7 +441,9 @@ paths:
     get:
       tags: [ical]
       summary: Personal iCal feed
-      description: Sessions from 4 weeks ago until 6 months ahead. Cancelled sessions have `STATUS:CANCELLED`.
+      description: >-
+        Sessions from 4 weeks ago until 6 months ahead. Cancelled sessions have `STATUS:CANCELLED`.
+        Gzip-compressed (`Content-Encoding: gzip`) when the request sends `Accept-Encoding: gzip`.
       operationId: getIcalFeed
       security: []
       parameters:
@@ -455,6 +459,24 @@ paths:
               schema: { type: string }
         "404":
           description: Unknown or revoked token (no distinction, to avoid probing)
+
+  /health:
+    get:
+      tags: [health]
+      summary: Liveness check
+      operationId: getHealth
+      security: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, time]
+                properties:
+                  status: { type: string, const: ok }
+                  time: { type: string, format: date-time }
 
 components:
   securitySchemes:
