@@ -120,8 +120,13 @@ jobs:
         run: |
           BUCKET="$(terraform output -raw frontend_bucket)"
           aws s3 sync ../../../frontend/dist "s3://$BUCKET" --exclude config.json --exclude index.html \
-            --exclude manifest.webmanifest --cache-control "public,max-age=31536000,immutable"
+            --exclude manifest.webmanifest --exclude sw.js --exclude registerSW.js \
+            --cache-control "public,max-age=31536000,immutable"
           aws s3 cp ../../../frontend/dist/index.html "s3://$BUCKET/index.html" --cache-control "no-cache"
+          # Service worker (#35): unhashed names; cached as immutable, clients would never get a new app version.
+          for f in sw.js registerSW.js; do
+            aws s3 cp "../../../frontend/dist/$f" "s3://$BUCKET/$f" --cache-control "no-cache"
+          done
           # Unhashed name: must not be cached as immutable; S3 does not know the type of .webmanifest.
           aws s3 cp ../../../frontend/dist/manifest.webmanifest "s3://$BUCKET/manifest.webmanifest" \
             --cache-control "no-cache" --content-type "application/manifest+json"

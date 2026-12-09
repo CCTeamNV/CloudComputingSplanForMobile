@@ -12,6 +12,7 @@ const {
   berlinDay,
   berlinTime,
   currentOrNext,
+  cachedSchedule,
   loadSchedule,
   mergeSessions,
   recentlyChanged,
@@ -99,4 +100,23 @@ test('recently changed means updatedAt within the last 48 hours', () => {
   expect(recentlyChanged(at('2026-11-14T11:00:00Z'), now)).toBe(true)
   expect(recentlyChanged(at('2026-11-12T12:00:01Z'), now)).toBe(true)
   expect(recentlyChanged(at('2026-11-12T12:00:00Z'), now)).toBe(false)
+})
+
+test('a loaded plan is kept for offline use and removed on logout', async () => {
+  const m = new Map<string, string>()
+  vi.stubGlobal('localStorage', {
+    getItem: (k: string) => m.get(k) ?? null,
+    setItem: (k: string, v: string) => void m.set(k, v),
+    removeItem: (k: string) => void m.delete(k),
+  })
+  expect(cachedSchedule()).toBeNull()
+  getSubscriptions.mockResolvedValue([{ id: 'cc' }])
+  catalogFile.mockResolvedValue([s('cc/1', '2026-11-02T09:00:00Z', '2026-11-02T10:00:00Z')])
+  await loadSchedule()
+  expect(cachedSchedule()?.sessions.map((x) => x.id)).toEqual(['cc/1'])
+  expect(Date.parse(cachedSchedule()!.savedAt)).not.toBeNaN()
+  const { clearSession } = await import('@/auth')
+  clearSession()
+  expect(cachedSchedule()).toBeNull()
+  vi.unstubAllGlobals()
 })
