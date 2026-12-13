@@ -136,7 +136,18 @@ cd infra/envs/dev  && terraform init && terraform apply
 | Merge auf `main` | `terraform apply` dev + Frontend-Deploy, in beiden Accounts |
 | Tag `v*` | `terraform apply` prod nach manueller Freigabe, in beiden Accounts |
 
-- TODO: Ablauf `apply` → `destroy` → `apply` auf frischem Account einmal durchspielen und hier dokumentieren
+**Nachweis `destroy` → `apply` (dev, 13.12.2026, #33):**
+
+| Schritt | Wie | Dauer | Ergebnis |
+|---|---|---|---|
+| Abbauen | `terraform destroy` in `infra/envs/dev` | 3:32 min | 111 Ressourcen gelöscht, ohne manuellen Schritt (Buckets mit `force_destroy`, ECR mit `force_delete`, Cognito ohne Löschschutz in dev); danach keine Tabelle, Lambda, User Pool, Bucket, ECR, VPC, Distribution, Log-Gruppe oder Alarm mit `splan-dev` mehr |
+| Aufbauen | unveränderter CI-Deploy-Job (erneuter Lauf auf `main`) | 4:56 min | 111 Ressourcen angelegt, Frontend hochgeladen, Smoke-Test `/health` ok; neue CloudFront-URL |
+| Testdaten | `npm run seed -- --env dev --users 100` | 1:14 min | 530 Einträge, 103 Accounts |
+| Prüfung | Login als Testuser, `GET /me/subscriptions`, signierte Termin-Datei | – | 200 mit JSON, App 200 |
+
+Was bewusst nicht mit abgebaut wird: `infra/bootstrap` (State-Bucket, OIDC-Rollen, Budget, SNS-Topic mit bestätigter
+Mail-Subscription). prod hat Cognito-Löschschutz; dort vor `destroy` `deletion_protection = false` setzen und
+`apply` (`infra/envs/prod/README.md`).
 
 ## Security
 
