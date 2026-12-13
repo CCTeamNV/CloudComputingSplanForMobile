@@ -6,7 +6,7 @@ Studierende hängen bleiben. Jede Person bekommt ein eigenes Protokoll (`protoko
 
 **Dauer:** ca. 20 Minuten pro Person. **Rollen:** eine Person moderiert, die andere protokolliert.
 **Gerät:** das eigene Smartphone der Testperson (iPhone oder Android), damit Gerätetest und Usability-Test zusammenfallen.
-**Umgebung:** dev, https://d15dhpnu2ji9c9.cloudfront.net
+**Umgebung:** dev, https://d116f62dmzl46z.cloudfront.net
 
 ## Vorbereitung (am Testtag, ca. 15 Minuten)
 
