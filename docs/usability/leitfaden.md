@@ -12,7 +12,7 @@ Studierende hängen bleiben. Jede Person bekommt ein eigenes Protokoll (`protoko
 
 1. Pro Testperson einen eigenen Testuser: P1 = `k6-001@loadtest.example.com`, P2 = `k6-002…`, P3 = `k6-003…`. Alle haben
    die 8 Kurse aus SEB, 3. Semester abonniert (Kurse und Dozierende aus dem Modulhandbuch, Zeiten erzeugt). Passwort aus `.env` (`SEED_PASSWORD`); die moderierende Person tippt es ein.
-2. Als `thomas.fankhauser@loadtest.example.com` anmelden, unter „Verwaltung“ → „Meine Termine“:
+2. Als `thomas.f@loadtest.example.com` anmelden, unter „Verwaltung“ → „Meine Termine“:
    - einen Termin von **Datenbanken 1** in dieser Woche **absagen** (Hinweis z. B. „krank“),
    - beim Termin von **Grundlagen verteilter Systeme** in dieser Woche den **Raum ändern** (z. B. A.105 → B.210).
 
@@ -45,7 +45,7 @@ selbst aufgibt; dann „mit Hilfe“ oder „nicht gelöst“ notieren.
 | A8 | „Leg dir die App auf den Homescreen, damit du sie wie eine normale App öffnen kannst.“ | Icon auf dem Homescreen, App öffnet ohne Browserleiste |
 | A9 | „Wo würdest du dein Konto löschen? Zeig es mir, aber lösch es nicht.“ | „Account löschen“ unter „Konto“ gezeigt, **vor** der Bestätigung gestoppt |
 
-Optional, falls eine Testperson die Dozentensicht ausprobieren soll (Account `joerg.winckler@…`):
+Optional, falls eine Testperson die Dozentensicht ausprobieren soll (Account `joerg.w@…`):
 
 | Nr. | Aufgabe | Gelöst, wenn … |
 |---|---|---|
