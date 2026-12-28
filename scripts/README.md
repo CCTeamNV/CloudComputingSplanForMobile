@@ -2,20 +2,28 @@
 
 ## Seed
 
-Legt den gleichen Ausgangsstand in einer Umgebung an (ADR 0012), ohne echte Personendaten:
+Legt den gleichen Ausgangsstand in einer Umgebung an (ADR 0012):
 
-- Studiengänge SEB und WIB, Kurse mit Dozent, wöchentliche Termine des laufenden Semesters (ohne Weihnachtspause)
-- Cognito-User per `AdminCreateUser` ohne E-Mail-Versand: `admin@loadtest.example.com` (Gruppe `admin`),
-  `dozent.beispiel@…` und `dozent.muster@…` (Gruppe `lecturer`), `k6-001@…` bis `k6-<N>@…` (Studierende,
-  abonnieren alle SEB-7-Kurse)
+- Studiengänge SEB und WIB. Die 34 SEB-Kurse mit Semester und Dozierenden stammen aus dem öffentlichen Modulhandbuch
+  (`seb-courses.ts`, SPO 4, Stand 16.02.2025; ohne Praxissemester, Thesis, Kolloquium, Studium Generale). Zeiten und
+  Räume stehen dort nicht: `seed-plan.ts` erzeugt einen Wochenplan ohne Überschneidungen je Semester und Dozent:in.
+- Wöchentliche Termine des laufenden Semesters (ohne Weihnachtspause)
+- Cognito-User per `AdminCreateUser` ohne E-Mail-Versand, alle auf der Testdomain `loadtest.example.com`:
+  `admin@…` (Gruppe `admin`), je Dozent:in aus dem Modulhandbuch `vorname.nachname@…` (Gruppe `lecturer`, Name wie
+  im Handbuch; bei mehreren Dozierenden bekommt die erste Person den Kurs in der Dozentenansicht), dazu die fiktiven
+  `dozent.beispiel@…` und `dozent.muster@…`, und `k6-001@…` bis `k6-<N>@…` (Studierende, abonnieren alle
+  SEB-Kurse des 3. Semesters)
 
 ```bash
 export AWS_PROFILE=splan
-SEED_PASSWORD='...' npm run seed -- --env dev --users 10
+npm run seed -- --env dev --users 100 --prune   # SEED_PASSWORD aus .env
 ```
 
 - Liest `table_name` und `user_pool_id` aus `terraform output` in `infra/envs/<env>`.
 - `SEED_PASSWORD` gilt für alle Seed-User (Policy: ≥ 12 Zeichen, Groß-/Kleinbuchstaben, Ziffer). Nicht ins Repo.
+- `--prune` entfernt SEB-Kurse, die nicht mehr im Plan stehen (etwa die alten Beispielkurse), mit ihren Terminen und
+  den Abos der Testuser.
+- `--reset-passwords` setzt `SEED_PASSWORD` auch für bestehende Seed-User.
 - Idempotent: Items werden nur geschrieben, wenn ihr Key fehlt (Termin-IDs sind aus Kurs + Start abgeleitet),
   bestehende User werden wiederverwendet. Ein zweiter Lauf meldet `created 0` und überschreibt keine Absagen oder
   Raumänderungen aus der App.
