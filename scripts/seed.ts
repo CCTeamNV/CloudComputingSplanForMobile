@@ -1,5 +1,6 @@
 // Seeds programs, courses, sessions and Cognito users into one environment. Idempotent: existing items are kept.
-// Usage: npm run seed -- --env dev [--users 10] [--reset-passwords] [--prune]   (SEED_PASSWORD from .env or the environment)
+// Usage: npm run seed -- --env dev [--users 10] [--reset-passwords] [--prune] [--refresh-courses]
+// (SEED_PASSWORD from .env or the environment)
 import { execFileSync } from 'node:child_process'
 import { parseArgs } from 'node:util'
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb'
@@ -31,6 +32,8 @@ const { values } = parseArgs({
     'reset-passwords': { type: 'boolean', default: false },
     // Deletes SEB courses that are no longer in the plan (with their sessions and the test users' subscriptions).
     prune: { type: 'boolean', default: false },
+    // Overwrites the courses' own items (name, lecturer) with the plan; sessions and app changes to them stay.
+    'refresh-courses': { type: 'boolean', default: false },
   },
 })
 const env = values.env
@@ -132,19 +135,20 @@ const now = new Date().toISOString()
 const lecturerName = (key: string): string | undefined => staff.find((s) => s.key === key)?.name
 
 await putAll(programs.map((p) => ({ ...keys.program(p.id), name: p.name, semesters: p.semesters })))
-await putAll(
-  courses.map((c) => ({
-    ...keys.course(c.id),
-    name: c.name,
-    shortName: c.shortName,
-    programId: c.programId,
-    semester: c.semester,
-    lecturerId: subs[c.lecturer],
-    lecturerName: c.lecturerName ?? lecturerName(c.lecturer),
-    GSI1PK: keys.programSemester(c.programId, c.semester),
-    GSI2PK: keys.lecturer(subs[c.lecturer]),
-  })),
-)
+const courseItems = courses.map((c) => ({
+  ...keys.course(c.id),
+  name: c.name,
+  shortName: c.shortName,
+  programId: c.programId,
+  semester: c.semester,
+  lecturerId: subs[c.lecturer],
+  lecturerName: c.lecturerName ?? lecturerName(c.lecturer),
+  GSI1PK: keys.programSemester(c.programId, c.semester),
+  GSI2PK: keys.lecturer(subs[c.lecturer]),
+}))
+if (values['refresh-courses']) {
+  for (const Item of courseItems) await db.send(new PutCommand({ TableName, Item }))
+} else await putAll(courseItems)
 const courseName = Object.fromEntries(courses.map((c) => [c.id, c.name]))
 await putAll(
   sessionsFor(new Date()).map((s) => ({

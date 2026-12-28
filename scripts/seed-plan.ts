@@ -14,7 +14,7 @@ export const programs = [
 // fictional. All accounts are on the test domain, so no real mailbox is involved and the pre-signup trigger accepts them.
 type Staff = { key: string; email: string; group: 'admin' | 'lecturer'; name?: string }
 
-/** `Prof. Dr.-Ing. Andreas Heil` → `andreas-heil`. */
+/** `Prof. Dr.-Ing. Andreas H.` → `andreas-h`. */
 export const personKey = (name: string): string => slug(name.replace(/\b(Prof|Dr|rer|nat|Ing)\.(-Ing\.)?/g, ''))
 
 const lecturerNames = [...new Set(sebCourses.flatMap((c) => c.lecturers))]

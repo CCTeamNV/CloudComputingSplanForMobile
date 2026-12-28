@@ -57,10 +57,13 @@ test('SEB courses come from the Modulhandbuch, with all lecturers named', () => 
   assert.equal(seb.length, sebCourses.length)
   const db1 = seb.find((c) => c.shortName === 'H3.1')!
   assert.equal(db1.id, 'seb-3-datenbanken-1')
-  assert.equal(db1.lecturerName, 'Prof. Dr. Thomas Fankhauser, Jochen Schmidt')
-  assert.equal(db1.lecturer, 'thomas-fankhauser')
-  assert.equal(personKey('Prof. Dr.-Ing. Andreas Heil'), 'andreas-heil')
-  assert.equal(personKey('Prof. Dr. rer. nat. Nicole Ondrusch'), 'nicole-ondrusch')
+  assert.equal(db1.lecturerName, 'Prof. Dr. Thomas F., Jochen S.')
+  assert.equal(db1.lecturer, 'thomas-f')
+  assert.equal(personKey('Prof. Dr.-Ing. Andreas H.'), 'andreas-h')
+  assert.equal(personKey('Prof. Dr. rer. nat. Nicole O.'), 'nicole-o')
+  assert.ok(staff.some((s) => s.email === 'thomas.f@loadtest.example.com' && s.name === 'Prof. Dr. Thomas F.'))
+  // Only first name and initial of the last name, never a full last name
+  assert.ok(sebCourses.every((c) => c.lecturers.every((n) => / \p{Lu}\.$/u.test(n))))
 })
 
 test('generated timetable: no overlaps within a semester or for a lecturer', () => {

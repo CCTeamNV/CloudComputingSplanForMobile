@@ -1,4 +1,5 @@
-// Courses of Software Engineering (B.Sc.) from the public Modulhandbuch (SPO 4, as of 16.02.2025), extracted once.
+// Courses of Software Engineering (B.Sc.) from the public Modulhandbuch (SPO 4, as of 16.02.2025), extracted once;
+// lecturers as title, first name and the initial of the last name.
 // Left out: practical semester, thesis, colloquium and Studium Generale (no weekly sessions). Times and rooms are not
 // in the Modulhandbuch; seed-plan.ts generates them.
 export type SebCourse = { code: string; name: string; semester: number; sws: number; lab: boolean; lecturers: string[] }
@@ -10,17 +11,17 @@ export const sebCourses: SebCourse[] = [
     semester: 1,
     sws: 3,
     lab: false,
-    lecturers: ['Prof. Dr. Tim Reichert'],
+    lecturers: ['Prof. Dr. Tim R.'],
   },
-  { code: 'G4.2', name: 'Computer Networks', semester: 1, sws: 2, lab: false, lecturers: ['Prof. Dr. Jörg Winckler'] },
-  { code: 'G4.3', name: 'Digitale Medien', semester: 1, sws: 2, lab: false, lecturers: ['Prof. Dr. Martin Haag'] },
+  { code: 'G4.2', name: 'Computer Networks', semester: 1, sws: 2, lab: false, lecturers: ['Prof. Dr. Jörg W.'] },
+  { code: 'G4.3', name: 'Digitale Medien', semester: 1, sws: 2, lab: false, lecturers: ['Prof. Dr. Martin H.'] },
   {
     code: 'G4.4',
     name: 'Lineare Algebra und Computergrafik',
     semester: 2,
     sws: 4,
     lab: false,
-    lecturers: ['Prof. Dr. Rotraut Laun'],
+    lecturers: ['Prof. Dr. Rotraut L.'],
   },
   {
     code: 'G3.1',
@@ -28,16 +29,16 @@ export const sebCourses: SebCourse[] = [
     semester: 1,
     sws: 6,
     lab: true,
-    lecturers: ['Prof. Dr. Jörg Winckler', 'Prof. Dr.-Ing. Andreas Heil'],
+    lecturers: ['Prof. Dr. Jörg W.', 'Prof. Dr.-Ing. Andreas H.'],
   },
-  { code: 'G3.2', name: 'Komplexe Programme', semester: 2, sws: 4, lab: true, lecturers: ['Prof. Dr. Jörg Winckler'] },
+  { code: 'G3.2', name: 'Komplexe Programme', semester: 2, sws: 4, lab: true, lecturers: ['Prof. Dr. Jörg W.'] },
   {
     code: 'G5.1',
     name: 'Grundlagen des Software Engineering 1',
     semester: 1,
     sws: 4,
     lab: false,
-    lecturers: ['Claudia Sperrfechter'],
+    lecturers: ['Claudia S.'],
   },
   {
     code: 'G5.2',
@@ -45,7 +46,7 @@ export const sebCourses: SebCourse[] = [
     semester: 2,
     sws: 4,
     lab: false,
-    lecturers: ['Claudia Sperrfechter'],
+    lecturers: ['Claudia S.'],
   },
   {
     code: 'G5.3',
@@ -53,7 +54,7 @@ export const sebCourses: SebCourse[] = [
     semester: 2,
     sws: 2,
     lab: false,
-    lecturers: ['Prof. Dr.-Ing. Gerrit Meixner'],
+    lecturers: ['Prof. Dr.-Ing. Gerrit M.'],
   },
   {
     code: 'G2.2',
@@ -61,16 +62,16 @@ export const sebCourses: SebCourse[] = [
     semester: 2,
     sws: 2,
     lab: false,
-    lecturers: ['Prof. Dr.-Ing. Andreas Heil'],
+    lecturers: ['Prof. Dr.-Ing. Andreas H.'],
   },
-  { code: 'G2.1', name: 'Signalverarbeitung 1', semester: 2, sws: 4, lab: false, lecturers: ['Ulrich Straus'] },
+  { code: 'G2.1', name: 'Signalverarbeitung 1', semester: 2, sws: 4, lab: false, lecturers: ['Ulrich S.'] },
   {
     code: 'G1.1',
     name: 'Arbeitstechniken',
     semester: 1,
     sws: 2,
     lab: false,
-    lecturers: ['Prof. Dr. Nicola Marsden', 'Prof. Dr. rer. nat. Nicole Ondrusch'],
+    lecturers: ['Prof. Dr. Nicola M.', 'Prof. Dr. rer. nat. Nicole O.'],
   },
   {
     code: 'G1.2',
@@ -78,7 +79,7 @@ export const sebCourses: SebCourse[] = [
     semester: 1,
     sws: 2,
     lab: false,
-    lecturers: ['Prof. Dr. rer. nat. Nicole Ondrusch'],
+    lecturers: ['Prof. Dr. rer. nat. Nicole O.'],
   },
   {
     code: 'G1.3',
@@ -86,7 +87,7 @@ export const sebCourses: SebCourse[] = [
     semester: 2,
     sws: 2,
     lab: false,
-    lecturers: ['Prof. Dr. Wendelin Schramm'],
+    lecturers: ['Prof. Dr. Wendelin S.'],
   },
   {
     code: 'H2.1',
@@ -94,7 +95,7 @@ export const sebCourses: SebCourse[] = [
     semester: 3,
     sws: 4,
     lab: false,
-    lecturers: ['Veronica Quandt'],
+    lecturers: ['Veronica Q.'],
   },
   {
     code: 'H2.2',
@@ -102,7 +103,7 @@ export const sebCourses: SebCourse[] = [
     semester: 4,
     sws: 4,
     lab: false,
-    lecturers: ['Prof. Dr. Alois Heinz'],
+    lecturers: ['Prof. Dr. Alois H.'],
   },
   {
     code: 'H2.3',
@@ -110,16 +111,16 @@ export const sebCourses: SebCourse[] = [
     semester: 3,
     sws: 2,
     lab: false,
-    lecturers: ['Prof. Dr. Thomas Fankhauser'],
+    lecturers: ['Prof. Dr. Thomas F.'],
   },
-  { code: 'H2.4', name: 'DevOps', semester: 4, sws: 2, lab: false, lecturers: ['Prof. Dr.-Ing. Andreas Heil'] },
+  { code: 'H2.4', name: 'DevOps', semester: 4, sws: 2, lab: false, lecturers: ['Prof. Dr.-Ing. Andreas H.'] },
   {
     code: 'H3.2',
     name: 'Developer-Tools des SE',
     semester: 3,
     sws: 2,
     lab: true,
-    lecturers: ['Prof. Dr. Jörg Winckler'],
+    lecturers: ['Prof. Dr. Jörg W.'],
   },
   {
     code: 'H3.1',
@@ -127,7 +128,7 @@ export const sebCourses: SebCourse[] = [
     semester: 3,
     sws: 4,
     lab: false,
-    lecturers: ['Prof. Dr. Thomas Fankhauser', 'Jochen Schmidt'],
+    lecturers: ['Prof. Dr. Thomas F.', 'Jochen S.'],
   },
   {
     code: 'H3.4',
@@ -135,7 +136,7 @@ export const sebCourses: SebCourse[] = [
     semester: 3,
     sws: 2,
     lab: false,
-    lecturers: ['Prof. Dr.-Ing. Andreas Heil'],
+    lecturers: ['Prof. Dr.-Ing. Andreas H.'],
   },
   {
     code: 'H3.3',
@@ -143,7 +144,7 @@ export const sebCourses: SebCourse[] = [
     semester: 3,
     sws: 2,
     lab: true,
-    lecturers: ['Prof. Dr.-Ing. Andreas Heil'],
+    lecturers: ['Prof. Dr.-Ing. Andreas H.'],
   },
   {
     code: 'H1.1',
@@ -151,7 +152,7 @@ export const sebCourses: SebCourse[] = [
     semester: 4,
     sws: 4,
     lab: false,
-    lecturers: ['Prof. Dr. Oliver Kalthoff'],
+    lecturers: ['Prof. Dr. Oliver K.'],
   },
   {
     code: 'H1.3',
@@ -159,16 +160,16 @@ export const sebCourses: SebCourse[] = [
     semester: 3,
     sws: 2,
     lab: false,
-    lecturers: ['Prof. Dr.-Ing. Andreas Mayer'],
+    lecturers: ['Prof. Dr.-Ing. Andreas M.'],
   },
-  { code: 'H1.2', name: 'Signalverarbeitung 2', semester: 3, sws: 2, lab: false, lecturers: ['Ulrich Straus'] },
+  { code: 'H1.2', name: 'Signalverarbeitung 2', semester: 3, sws: 2, lab: false, lecturers: ['Ulrich S.'] },
   {
     code: 'H1.4',
     name: 'Informationssicherheit',
     semester: 4,
     sws: 2,
     lab: false,
-    lecturers: ['Prof. Dr.-Ing. Andreas Mayer'],
+    lecturers: ['Prof. Dr.-Ing. Andreas M.'],
   },
   {
     code: 'H4.1',
@@ -176,16 +177,16 @@ export const sebCourses: SebCourse[] = [
     semester: 4,
     sws: 8,
     lab: true,
-    lecturers: ['Prof. Dr. Nicola Marsden', 'Prof. Dr.-Ing. Gerald Permantier'],
+    lecturers: ['Prof. Dr. Nicola M.', 'Prof. Dr.-Ing. Gerald P.'],
   },
-  { code: 'VS1.1', name: 'Embedded Systems', semester: 6, sws: 7, lab: true, lecturers: ['Prof. Jürgen Doneit'] },
+  { code: 'VS1.1', name: 'Embedded Systems', semester: 6, sws: 7, lab: true, lecturers: ['Prof. Jürgen D.'] },
   {
     code: 'VS1.2',
     name: 'Integrated Sensors',
     semester: 7,
     sws: 4,
     lab: true,
-    lecturers: ['Prof. Dr.-Ing. Wolfgang Heß', 'Ulrich Straus'],
+    lecturers: ['Prof. Dr.-Ing. Wolfgang H.', 'Ulrich S.'],
   },
   {
     code: 'VD1.1',
@@ -193,7 +194,7 @@ export const sebCourses: SebCourse[] = [
     semester: 6,
     sws: 4,
     lab: false,
-    lecturers: ['Prof. Dr. rer. nat. Nicole Ondrusch'],
+    lecturers: ['Prof. Dr. rer. nat. Nicole O.'],
   },
   {
     code: 'VD1.2',
@@ -201,7 +202,7 @@ export const sebCourses: SebCourse[] = [
     semester: 6,
     sws: 4,
     lab: false,
-    lecturers: ['Prof. Dr. Christine Reck'],
+    lecturers: ['Prof. Dr. Christine R.'],
   },
   {
     code: 'VD2.1',
@@ -209,8 +210,8 @@ export const sebCourses: SebCourse[] = [
     semester: 7,
     sws: 4,
     lab: false,
-    lecturers: ['Prof. Dr. Christine Reck'],
+    lecturers: ['Prof. Dr. Christine R.'],
   },
-  { code: 'VG2.1', name: 'Labor Games', semester: 7, sws: 6, lab: true, lecturers: ['Prof. Dr. Tim Reichert'] },
-  { code: 'VG1.1', name: 'Game Engines', semester: 6, sws: 6, lab: false, lecturers: ['Prof. Dr. Tim Reichert'] },
+  { code: 'VG2.1', name: 'Labor Games', semester: 7, sws: 6, lab: true, lecturers: ['Prof. Dr. Tim R.'] },
+  { code: 'VG1.1', name: 'Game Engines', semester: 6, sws: 6, lab: false, lecturers: ['Prof. Dr. Tim R.'] },
 ]
