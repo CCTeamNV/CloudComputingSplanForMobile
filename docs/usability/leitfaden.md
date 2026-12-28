@@ -11,13 +11,13 @@ Studierende hängen bleiben. Jede Person bekommt ein eigenes Protokoll (`protoko
 ## Vorbereitung (am Testtag, ca. 15 Minuten)
 
 1. Pro Testperson einen eigenen Testuser: P1 = `k6-001@loadtest.example.com`, P2 = `k6-002…`, P3 = `k6-003…`. Alle haben
-   die Kurse aus SEB, 7. Semester abonniert. Passwort aus `.env` (`SEED_PASSWORD`); die moderierende Person tippt es ein.
-2. Als `dozent.muster@loadtest.example.com` anmelden, unter „Verwaltung“ → „Meine Termine“:
-   - einen Termin von **IT-Sicherheit** in dieser Woche **absagen** (Hinweis z. B. „krank“),
-   - bei einem Termin von **Software-Architektur** in dieser Woche den **Raum ändern** (z. B. A.105 → B.210).
+   die 8 Kurse aus SEB, 3. Semester abonniert (Kurse und Dozierende aus dem Modulhandbuch, Zeiten erzeugt). Passwort aus `.env` (`SEED_PASSWORD`); die moderierende Person tippt es ein.
+2. Als `thomas.fankhauser@loadtest.example.com` anmelden, unter „Verwaltung“ → „Meine Termine“:
+   - einen Termin von **Datenbanken 1** in dieser Woche **absagen** (Hinweis z. B. „krank“),
+   - beim Termin von **Grundlagen verteilter Systeme** in dieser Woche den **Raum ändern** (z. B. A.105 → B.210).
 
    Notieren, welche Termine das sind (für die Lösungen unten). Danach 2–3 Minuten warten, bis die Dateien nachziehen.
-3. Prüfen, dass P1–P3 **Programmieren 1** (SEB, 1. Semester) noch nicht abonniert haben; sonst vorher abbestellen.
+3. Prüfen, dass P1–P3 **Interaktive Programme** (SEB, 1. Semester) noch nicht abonniert haben; sonst vorher abbestellen.
 4. Vor jeder Person: im Browser abmelden, Tabs schließen, die App ggf. vom Homescreen entfernen.
 
 ## Einleitung (vorlesen)
@@ -36,20 +36,20 @@ selbst aufgibt; dann „mit Hilfe“ oder „nicht gelöst“ notieren.
 | Nr. | Aufgabe (vorlesen) | Gelöst, wenn … |
 |---|---|---|
 | A1 | „Welche Veranstaltung hast du heute als Nächstes, und in welchem Raum?“ | richtige Veranstaltung und Raum aus der Tagesansicht genannt (an einem Tag ohne Termine: „… am nächsten Tag mit Terminen“) |
-| A2 | „An welchem Tag hast du diese Woche Cloud Computing im Labor?“ | Mittwoch genannt, Wochenansicht oder Blättern benutzt |
-| A3 | „Eine deiner Veranstaltungen diese Woche fällt aus. Welche?“ | der vorbereitete Termin von IT-Sicherheit |
-| A4 | „Bei einer Veranstaltung hat sich der Raum geändert. Wo findet sie jetzt statt?“ | Software-Architektur, neuer Raum genannt |
-| A5 | „Du willst zusätzlich Programmieren 1 aus dem 1. Semester mitschreiben. Füge den Kurs deinem Plan hinzu.“ | Kurs abonniert (Button zeigt „Abonniert“) |
+| A2 | „An welchem Tag hast du diese Woche das Labor Developer-Tools des SE?“ | Dienstag genannt, Wochenansicht oder Blättern benutzt |
+| A3 | „Eine deiner Veranstaltungen diese Woche fällt aus. Welche?“ | der vorbereitete Termin von Datenbanken 1 |
+| A4 | „Bei einer Veranstaltung hat sich der Raum geändert. Wo findet sie jetzt statt?“ | Grundlagen verteilter Systeme, neuer Raum genannt |
+| A5 | „Du willst zusätzlich Interaktive Programme aus dem 1. Semester mitschreiben. Füge den Kurs deinem Plan hinzu.“ | Kurs abonniert (Button zeigt „Abonniert“) |
 | A6 | „Du hast es dir anders überlegt. Nimm den Kurs wieder raus.“ | Kurs abbestellt |
 | A7 | „Du möchtest deine Termine in deinem Handykalender sehen. Wie würdest du das einrichten?“ | Kalender-Link unter „Konto“ gefunden (ggf. erzeugt) und kopiert; ein echtes Abo ist nicht nötig. Den Link nicht neu erzeugen lassen, wenn schon einer da ist |
 | A8 | „Leg dir die App auf den Homescreen, damit du sie wie eine normale App öffnen kannst.“ | Icon auf dem Homescreen, App öffnet ohne Browserleiste |
 | A9 | „Wo würdest du dein Konto löschen? Zeig es mir, aber lösch es nicht.“ | „Account löschen“ unter „Konto“ gezeigt, **vor** der Bestätigung gestoppt |
 
-Optional, falls eine Testperson die Dozentensicht ausprobieren soll (Account `dozent.beispiel@…`):
+Optional, falls eine Testperson die Dozentensicht ausprobieren soll (Account `joerg.winckler@…`):
 
 | Nr. | Aufgabe | Gelöst, wenn … |
 |---|---|---|
-| D1 | „Du bist krank. Sag deine nächste Cloud-Computing-Vorlesung ab.“ | Termin abgesagt, mit oder ohne Hinweis |
+| D1 | „Du bist krank. Sag deinen nächsten Termin von Computer Networks ab.“ | Termin abgesagt, mit oder ohne Hinweis |
 | D2 | „Nimm die Absage wieder zurück.“ | Absage zurückgenommen |
 
 **Nach jeder Aufgabe** fragen: „Wie leicht oder schwer war das, von 1 = sehr schwer bis 7 = sehr leicht?“
@@ -60,7 +60,7 @@ Optional, falls eine Testperson die Dozentensicht ausprobieren soll (Account `do
 1. Fragebogen SUS (10 Aussagen, im Protokoll) von der Testperson selbst ausfüllen lassen.
 2. Offene Fragen: „Was hat dich am meisten gestört?“, „Was fandest du gut?“, „Würdest du die App statt SPLAN nutzen?
    Warum (nicht)?“
-3. Aufräumen: Programmieren 1 abbestellen, falls noch abonniert. Nach allen Tests die Absage und die Raumänderung aus
+3. Aufräumen: Interaktive Programme abbestellen, falls noch abonniert. Nach allen Tests die Absage und die Raumänderung aus
    der Vorbereitung als Dozent zurücknehmen.
 
 ## Was protokollieren

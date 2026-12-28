@@ -20,11 +20,11 @@ Ergebnis: ✓ gelöst · H mit Hilfe · ✗ nicht gelöst. SEQ: 1 = sehr schwer 
 | Nr. | Aufgabe | Ergebnis | Zeit (s) | SEQ | Beobachtungen, Zitate |
 |---|---|---|---|---|---|
 | A1 | Nächste Veranstaltung heute, Raum | | | | |
-| A2 | Cloud-Computing-Labor in dieser Woche | | | | |
+| A2 | Labor Developer-Tools in dieser Woche | | | | |
 | A3 | Ausgefallene Veranstaltung finden | | | | |
 | A4 | Raumänderung finden | | | | |
-| A5 | Programmieren 1 abonnieren | | | | |
-| A6 | Programmieren 1 abbestellen | | | | |
+| A5 | Interaktive Programme abonnieren | | | | |
+| A6 | Interaktive Programme abbestellen | | | | |
 | A7 | Kalender-Link finden und kopieren | | | | |
 | A8 | Auf den Homescreen legen | | | | |
 | A9 | Konto löschen finden (nicht ausführen) | | | | |
@@ -69,5 +69,5 @@ Ein Stolperstein pro Zeile. Schweregrad: 3 kritisch · 2 mittel · 1 leicht.
 
 ## Aufgeräumt
 
-- [ ] Programmieren 1 abbestellt
+- [ ] Interaktive Programme abbestellt
 - [ ] Abgemeldet, App vom Homescreen entfernt (falls gewünscht)
