@@ -16,12 +16,12 @@ sichtbare Ausfälle und Raumänderungen, iCal-Abo. Semesterprojekt Cloud Computi
 | Tabellenansicht auf dem Smartphone kaum nutzbar | Mobile-first Tages- und Wochenansicht als PWA |
 | Studiengang/Semester muss jedes Mal neu gefiltert werden | Kurse einmal abonnieren → persönlicher Plan nach Login |
 | Ausfälle und Raumänderungen fallen nicht auf | Markierung direkt im Plan; Dozierende pflegen ihre Termine selbst |
-| Kein Kalender-Export | Persönlicher iCal-Abo-Link für Google/Apple/Outlook |
 
 **Zielgruppen und Rollen:** Studierende (Plan lesen, Kurse abonnieren), Dozierende (eigene Termine absagen,
 Raum ändern), Admins (Kurse, Termine, Räume, Rollen pflegen).
 
-**MVP:** alles oben. **Nice-to-have:** Push-/E-Mail-Benachrichtigungen, Offline-Cache.
+**MVP:** alles oben, dazu ein persönlicher iCal-Abo-Link für Google/Apple/Outlook (ein Kalender-Abo bietet auch SPLAN).
+**Nice-to-have:** Push-/E-Mail-Benachrichtigungen, Offline-Cache.
 
 ### Cloud-Provider
 
