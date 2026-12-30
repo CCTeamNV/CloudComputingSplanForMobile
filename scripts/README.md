@@ -1,5 +1,8 @@
 # scripts
 
+- `deploy.sh [dev|prod]`: ganze App in den angemeldeten AWS-Account bringen (README, Setup)
+- `upload-frontend.sh dev|prod`: gebautes Frontend hochladen, von `deploy.sh` und CI genutzt
+
 ## Seed
 
 Legt den gleichen Ausgangsstand in einer Umgebung an (ADR 0012):

@@ -1,6 +1,9 @@
 # bootstrap
 
-Einmal pro AWS-Account (ADR 0004, 0005). Legt an:
+Einmal pro AWS-Account (ADR 0004, 0005). **Nur für die Accounts des Teams:** Die CI-Rollen geben diesem GitHub-Repo
+Admin-Rechte. In fremden Accounts `scripts/deploy.sh` nutzen, es lässt sie weg (`-var github_subject_prefix=`).
+
+Legt an:
 
 - State-Bucket `splan-tfstate-<account-id>` (versioniert, verschlüsselt, nur TLS, natives Locking)
 - GitHub-OIDC-Provider und CI-Rollen:

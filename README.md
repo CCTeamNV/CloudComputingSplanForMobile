@@ -7,6 +7,38 @@ sichtbare Ausfälle und Raumänderungen, iCal-Abo. Semesterprojekt Cloud Computi
 - Architekturentscheidungen: [`docs/decisions/`](docs/decisions/)
 - Roadmap: [`docs/roadmap.md`](docs/roadmap.md)
 
+## Setup
+
+Bringt die ganze App mit einem Befehl in einen eigenen AWS-Account (Region `eu-central-1`).
+
+**Voraussetzungen:** Node.js ≥ 22, Terraform ≥ 1.10, AWS CLI v2, curl und eine Bash (macOS, Linux, unter Windows WSL).
+Der angemeldete AWS-User braucht Admin-Rechte, weil Terraform IAM-Rollen anlegt.
+
+```bash
+git clone https://github.com/CCTeamNV/CloudComputingSplanForMobile.git && cd CloudComputingSplanForMobile
+aws login          # oder ein anderes Profil: export AWS_PROFILE=<name>
+scripts/deploy.sh  # Umgebung dev; für prod: scripts/deploy.sh prod
+```
+
+Das Skript fragt nach einem Passwort für die Demo-User und beim ersten Mal nach einer E-Mail-Adresse für Kosten- und
+Fehlermeldungen. Terraform zeigt vor jeder Änderung den Plan und wartet auf `yes`. Danach steht die Adresse der App im
+Terminal. Der Befehl lässt sich gefahrlos wiederholen, etwa für ein Update oder nach einem Abbruch.
+
+| Schritt | Was passiert |
+|---|---|
+| Bootstrap (nur beim ersten Mal) | State-Bucket, Budget-Alarm, SNS-Topic; **keine** CI-Rollen, unser GitHub-Repo bekommt also keinen Zugriff auf den Account |
+| Infrastruktur | `terraform apply` in `infra/envs/<env>` |
+| Frontend | Build und Upload in den S3-Bucket |
+| Demo-Daten | Kurse, Termine und User per Seed-Skript |
+
+**Anmelden** mit dem Demo-Passwort: `admin@loadtest.example.com` (Admin), `dozent.beispiel@loadtest.example.com`
+(Dozent), `k6-001@loadtest.example.com` (Student). Selbst registrieren geht mit einer Adresse der Hochschule Heilbronn;
+andere Domains trägt man in `infra/envs/<env>/main.tf` unter `allowed_email_domains` ein.
+
+**Abbauen:** `terraform -chdir=infra/envs/dev destroy`, danach `terraform -chdir=infra/bootstrap destroy` (fragt nach
+der E-Mail-Adresse, der Wert ist dabei egal). prod hat einen Löschschutz, siehe
+[`infra/envs/prod/README.md`](infra/envs/prod/README.md).
+
 ## Architecture
 
 ### Problemdefinition
@@ -117,13 +149,8 @@ infra/
   envs/dev, envs/prod  dünne Root-Module: eigener State-Key, nur Variablen unterscheiden sich
 ```
 
-**Setup auf leerem Account** (identisch in beiden Accounts)
-
-```bash
-aws login --profile splan && export AWS_PROFILE=splan
-cd infra/bootstrap && terraform init && terraform apply   # einmal pro Account
-cd infra/envs/dev  && terraform init && terraform apply
-```
+**Setup auf leerem Account:** ein Befehl, `scripts/deploy.sh`, siehe [Setup](#setup). In unseren beiden Accounts läuft
+`infra/bootstrap` stattdessen von Hand, damit auch die CI-Rollen entstehen ([Anleitung](infra/bootstrap/README.md)).
 
 **Teardown:** `terraform destroy` in `envs/<env>`, zuletzt optional in `bootstrap/`. Buckets und ECR sind mit
 `force_destroy`/`force_delete` konfiguriert, damit kein manueller Schritt nötig ist.
