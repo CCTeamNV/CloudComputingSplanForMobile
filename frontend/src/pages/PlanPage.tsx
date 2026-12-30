@@ -1,4 +1,4 @@
-import { CalendarDays, ChevronLeft, ChevronRight, CircleX, History, MapPinned } from 'lucide-react'
+import { CircleX, History, MapPinned } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import {
@@ -16,6 +16,7 @@ import {
   weekDays,
   type PublicSession,
 } from '@/api/schedule'
+import { DateNav } from '@/components/DateNav'
 import { InstallBanner } from '@/components/InstallHint'
 import { Button } from '@/components/ui/button'
 import { swipeStep } from '@/lib/swipe'
@@ -206,59 +207,24 @@ export default function PlanPage() {
       }}
     >
       <InstallBanner />
-      <div className="flex items-center gap-1">
-        <Button
-          size="icon"
-          variant="ghost"
-          className={cn(view === 'all' && 'invisible')}
-          aria-label={view === 'day' ? 'Vorheriger Tag' : 'Vorherige Woche'}
-          onClick={() => move(-1)}
-        >
-          <ChevronLeft aria-hidden />
-        </Button>
-        <h2 id="plan-heading" className="flex-1 text-center text-base font-medium" aria-live="polite">
-          {view === 'all'
-            ? 'Alle Termine'
-            : view === 'day'
-              ? dayTitle.format(asDate(day))
-              : `${dayShort.format(asDate(days[0]))} – ${dayShort.format(asDate(days[4]))}`}
-        </h2>
-        <Button
-          size="icon"
-          variant="ghost"
-          className={cn(view === 'all' && 'invisible')}
-          aria-label={view === 'day' ? 'Nächster Tag' : 'Nächste Woche'}
-          onClick={() => move(1)}
-        >
-          <ChevronRight aria-hidden />
-        </Button>
-      </div>
-
-      <div className="flex items-center justify-between gap-2">
-        <div className={cn('flex gap-2', view === 'all' && 'invisible')}>
-          <Button size="sm" variant="outline" disabled={days.includes(today)} onClick={() => setDay(today)}>
-            Heute
-          </Button>
-          {/* The native date input lies invisibly over the icon, so every device shows its own picker (#98). */}
-          <span className="relative flex size-7 items-center justify-center rounded-md border focus-within:ring-3 focus-within:ring-ring/50">
-            <CalendarDays aria-hidden className="size-4" />
-            <input
-              type="date"
-              aria-label="Datum auswählen"
-              className="absolute inset-0 size-full cursor-pointer opacity-0"
-              value={day}
-              onChange={(e) => e.target.value && setDay(e.target.value)}
-              onClick={(e) => {
-                // Desktop browsers only open the picker from their own (here invisible) icon.
-                try {
-                  e.currentTarget.showPicker()
-                } catch {
-                  // Not supported: the date can still be typed.
-                }
-              }}
-            />
-          </span>
-        </div>
+      <DateNav
+        unit={view === 'day' ? 'day' : 'week'}
+        day={day}
+        isToday={days.includes(today)}
+        hidden={view === 'all'}
+        onMove={move}
+        onDay={setDay}
+        onToday={() => setDay(today)}
+        heading={
+          <h2 id="plan-heading" className="flex-1 text-center text-base font-medium" aria-live="polite">
+            {view === 'all'
+              ? 'Alle Termine'
+              : view === 'day'
+                ? dayTitle.format(asDate(day))
+                : `${dayShort.format(asDate(days[0]))} – ${dayShort.format(asDate(days[4]))}`}
+          </h2>
+        }
+      >
         <div role="group" aria-label="Ansicht" className="flex rounded-lg border p-0.5">
           {(Object.keys(VIEWS) as (keyof typeof VIEWS)[]).map((v) => (
             <Button
@@ -272,7 +238,7 @@ export default function PlanPage() {
             </Button>
           ))}
         </div>
-      </div>
+      </DateNav>
 
       {load.state === 'ok' && load.savedAt && (
         <p role="status" className="rounded-md border bg-muted px-3 py-2 text-sm">

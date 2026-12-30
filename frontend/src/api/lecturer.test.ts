@@ -21,7 +21,7 @@ const s = (id: string, start: string, end: string): PublicSession => ({
 
 beforeEach(() => apiFetch.mockReset())
 
-test('upcoming keeps running and future sessions within the window', () => {
+test('upcoming keeps running and all future sessions', () => {
   const now = new Date('2026-11-16T07:30:00Z')
   const list = [
     s('past', '2026-11-15T07:00:00Z', '2026-11-15T08:30:00Z'),
@@ -29,7 +29,7 @@ test('upcoming keeps running and future sessions within the window', () => {
     s('soon', '2026-11-20T07:00:00Z', '2026-11-20T08:30:00Z'),
     s('later', '2026-12-07T07:00:00Z', '2026-12-07T08:30:00Z'),
   ]
-  expect(upcoming(list, now, 14).map((x) => x.id)).toEqual(['running', 'soon'])
+  expect(upcoming(list, now).map((x) => x.id)).toEqual(['running', 'soon', 'later'])
 })
 
 test('PATCH goes to the session and returns the stored version', async () => {

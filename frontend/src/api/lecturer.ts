@@ -13,17 +13,14 @@ export async function getLecturerCourses(): Promise<Course[]> {
   return ((await res.json()) as { items: Course[] }).items
 }
 
-/** Sessions of the own courses from now until `days` ahead, from the static files. */
-export async function upcomingSessions(courses: Course[], now: Date, days = 14): Promise<PublicSession[]> {
+/** Sessions of the own courses that are not over yet, from the static files. */
+export async function upcomingSessions(courses: Course[], now: Date): Promise<PublicSession[]> {
   const files = await Promise.all(courses.map((c) => catalogFile<PublicSession[]>(`sessions/${c.id}.json`)))
-  return upcoming(mergeSessions(files), now, days)
+  return upcoming(mergeSessions(files), now)
 }
 
-export const upcoming = (sessions: PublicSession[], now: Date, days: number): PublicSession[] => {
-  const from = now.toISOString()
-  const to = new Date(now.getTime() + days * 86_400_000).toISOString()
-  return sessions.filter((s) => s.end > from && s.start < to)
-}
+export const upcoming = (sessions: PublicSession[], now: Date): PublicSession[] =>
+  sessions.filter((s) => s.end > now.toISOString())
 
 /** The response is the stored session: show it at once instead of waiting for the file (up to ~2 min). */
 export async function updateSession(s: PublicSession, patch: SessionPatch): Promise<Session> {
