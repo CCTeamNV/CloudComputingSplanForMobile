@@ -5,6 +5,7 @@ import App from './App'
 import { initApi } from './api/client'
 import { completeLogin, currentSession } from './auth'
 import { loadConfig } from './config'
+import { applyTheme, storedTheme } from './lib/theme'
 import AccountPage from './pages/AccountPage'
 import CoursesPage from './pages/CoursesPage'
 import LoginPage from './pages/LoginPage'
@@ -25,6 +26,7 @@ const router = createBrowserRouter([
   },
 ])
 
+applyTheme(storedTheme())
 const root = createRoot(document.getElementById('root')!)
 
 loadConfig()

@@ -6,6 +6,7 @@ import { currentSession, logout } from '@/auth'
 import { InstallSection } from '@/components/InstallHint'
 import { Button } from '@/components/ui/button'
 import { isAndroid } from '@/lib/platform'
+import { setTheme, storedTheme, type Theme } from '@/lib/theme'
 
 const roleLabel: Record<string, string> = { admin: 'Admin', lecturer: 'Dozent/in' }
 
@@ -132,6 +133,40 @@ function CalendarSection() {
   )
 }
 
+const themes: [Theme, string][] = [
+  ['system', 'System'],
+  ['light', 'Hell'],
+  ['dark', 'Dunkel'],
+]
+
+function ThemeSection() {
+  const [theme, setSelected] = useState(storedTheme)
+  return (
+    <div className="space-y-3 border-t pt-6">
+      <h3 id="theme-heading" className="font-medium">
+        Darstellung
+      </h3>
+      <div role="group" aria-labelledby="theme-heading" className="flex w-fit rounded-lg border p-0.5">
+        {themes.map(([value, label]) => (
+          <Button
+            key={value}
+            size="sm"
+            variant={theme === value ? 'secondary' : 'ghost'}
+            aria-pressed={theme === value}
+            onClick={() => {
+              setTheme(value)
+              setSelected(value)
+            }}
+          >
+            {label}
+          </Button>
+        ))}
+      </div>
+      <p className="text-sm text-muted-foreground">Gilt nur für dieses Gerät. „System“ folgt der Geräteeinstellung.</p>
+    </div>
+  )
+}
+
 export default function AccountPage() {
   const session = currentSession()
   const [busy, setBusy] = useState(false)
@@ -168,6 +203,7 @@ export default function AccountPage() {
       <Button variant="outline" disabled={busy} onClick={() => void logout(appConfig())}>
         Abmelden
       </Button>
+      <ThemeSection />
       <CalendarSection />
       <InstallSection />
       <div className="space-y-2 border-t pt-6">
