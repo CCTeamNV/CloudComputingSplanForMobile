@@ -46,9 +46,9 @@ Projekt:
 - [x] B: `envs/prod` über gemeinsames Modul `app`, Tag-Deploy mit Freigabe; Trust Policy nachgewiesen, prod geseedet
   (#64, `v0.1.0`)
 - [x] B: Account löschen (DSGVO) (#53, #54)
-- [ ] A: UX-Feinschliff (#26): PWA, Dark Mode, Fokus, Offline-Hinweis, Lighthouse 100/100 erledigt (#67); Leitfaden und Vorlagen
+- [x] A: UX-Feinschliff (#26): PWA, Dark Mode, Fokus, Offline-Hinweis, Lighthouse 100/100 erledigt (#67); Leitfaden und Vorlagen
   in PR #70; Usability-Test mit 3 Kommiliton:innen ausgewertet (#84), Befunde umgesetzt und auf iPhone und Android
-  geprüft (#99); offen: Hinweis auf den nächsten Termin (#100)
+  geprüft (#99, #100)
 - [ ] A+B: erstes Release `v1.0.0` auf prod (#27)
 
 ## M4: Lasttest (bis 20.12.)
