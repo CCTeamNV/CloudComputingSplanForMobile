@@ -1,6 +1,7 @@
 import { Check, ChevronDown, Plus } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import {
+  getAllCourses,
   getCourses,
   getPrograms,
   getSubscriptions,
@@ -65,15 +66,26 @@ export default function CoursesPage() {
     programs.state === 'ok' ? (programs.data.find((p) => p.id === selection.programId) ?? programs.data[0]) : undefined
   const semester = program ? Math.min(selection.semester ?? 1, program.semesters) : undefined
 
-  const key = program && semester ? `${program.id}/${semester}#${reload}` : ''
+  // A search term looks through all semesters of the program (#96).
+  const q = query.trim().toLowerCase()
+  const searching = view === 'all' && q !== ''
+  const key = program && semester ? `${program.id}/${searching ? 'all' : semester}#${reload}` : ''
   const courses: Load<PublicCourse[]> = loaded?.key === key ? loaded.result : { state: 'loading' }
 
   useEffect(() => {
     if (!program || !semester) return
-    getCourses(program.id, semester)
-      .then((data) => setLoaded({ key, result: { state: 'ok', data } }))
-      .catch(() => setLoaded({ key, result: { state: 'error' } }))
-  }, [program, semester, key])
+    // A slow answer for an earlier selection must not replace the current one.
+    let current = true
+    const done = (result: Load<PublicCourse[]>) => {
+      if (current) setLoaded({ key, result })
+    }
+    ;(searching ? getAllCourses(program.id, program.semesters) : getCourses(program.id, semester))
+      .then((data) => done({ state: 'ok', data }))
+      .catch(() => done({ state: 'error' }))
+    return () => {
+      current = false
+    }
+  }, [program, semester, searching, key])
 
   const select = (programId: string, sem: number) => {
     setSelection({ programId, semester: sem })
@@ -100,7 +112,6 @@ export default function CoursesPage() {
   // Small lists (one semester or at most 50 subscriptions): no memoization needed.
   const list: PublicCourse[] =
     view === 'mine' ? (mine.state === 'ok' ? mine.data : []) : courses.state === 'ok' ? courses.data : []
-  const q = query.trim().toLowerCase()
   const shown = list
     .filter((c) => !q || [c.name, c.shortName, c.lecturerName].some((v) => v?.toLowerCase().includes(q)))
     .sort((a, b) => a.name.localeCompare(b.name, 'de'))
@@ -150,11 +161,14 @@ export default function CoursesPage() {
               <Button
                 key={s}
                 size="sm"
-                variant={s === semester ? 'default' : 'outline'}
-                aria-pressed={s === semester}
+                variant={!searching && s === semester ? 'default' : 'outline'}
+                aria-pressed={!searching && s === semester}
                 aria-label={`${s}. Semester`}
                 className="min-w-9"
-                onClick={() => select(program.id, s)}
+                onClick={() => {
+                  setQuery('')
+                  select(program.id, s)
+                }}
               >
                 {s}
               </Button>
@@ -167,7 +181,7 @@ export default function CoursesPage() {
         <span className="sr-only">Suche</span>
         <input
           type="search"
-          placeholder="Kurs, Kürzel oder Dozent suchen"
+          placeholder={view === 'all' ? 'In allen Semestern suchen' : 'Kurs, Kürzel oder Dozent suchen'}
           className="block w-full rounded-md border bg-background px-3 py-2"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
@@ -218,7 +232,7 @@ export default function CoursesPage() {
                     </span>
                     <span className="block truncate text-sm text-muted-foreground">
                       {c.lecturerName ?? 'Dozent/in noch offen'}
-                      {view === 'mine' && ` · ${c.semester}. Semester`}
+                      {(view === 'mine' || searching) && ` · ${c.semester}. Semester`}
                     </span>
                     <span className="mt-1 flex items-center gap-1 text-sm">
                       <ChevronDown aria-hidden className={cn('size-4', open === c.id && 'rotate-180')} />

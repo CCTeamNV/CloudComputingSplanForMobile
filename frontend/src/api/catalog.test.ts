@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
 const apiFetch = vi.fn()
 vi.mock('./client', () => ({ apiFetch: (...args: unknown[]) => apiFetch(...args) }))
-const { catalogFile, getSubscriptions, setSubscribed, toggleOptimistic } = await import('./catalog')
+const { catalogFile, getAllCourses, getSubscriptions, setSubscribed, toggleOptimistic } = await import('./catalog')
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
@@ -63,6 +63,28 @@ test('index.html instead of JSON: one retry with a fresh signature, then an erro
     vi.fn(async () => html()),
   )
   await expect(catalogFile('programs.json')).rejects.toThrow(/no data/)
+})
+
+test('search over all semesters skips a semester without a file, but not a lost connection', async () => {
+  apiFetch.mockImplementation(async () => subscriptions())
+  const serve = (second: () => Response) =>
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) =>
+        url.includes('/2.json') ? second() : json({ items: [{ id: url.split(/[/.]/)[4] }] }),
+      ),
+    )
+  serve(html)
+  expect((await getAllCourses('seb', 3)).map((c) => c.id)).toEqual(['1', '3'])
+  serve(() => {
+    throw new TypeError('Failed to fetch')
+  })
+  await expect(getAllCourses('seb', 3)).rejects.toThrow(/Failed to fetch/)
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => html()),
+  )
+  await expect(getAllCourses('seb', 3)).rejects.toThrow(/no data/)
 })
 
 test('subscribe maps the limit to a readable message', async () => {
