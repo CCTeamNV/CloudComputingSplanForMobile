@@ -177,6 +177,6 @@ if __name__ == '__main__':
     print('\n### Schwelle: ab wann Container günstiger wären\n')
     base = 730 * (2 * (0.25 * FARGATE_VCPU_H + 0.5 * FARGATE_GB_H) + ALB_H + ALB_LCU_H)
     per_req = API_REQ + LAMBDA_REQ + MS_STUDENT / 1000 * MEM_GB * LAMBDA_GBS
-    print(f'Mindestbetrieb mit Containern (2 Fargate-Tasks à 0,25 vCPU/0,5 GB, 1 ALB mit 1 LCU, rund um die Uhr): '
+    print(f'Mindestbetrieb mit Containern (2 Fargate-Tasks à 0,25 vCPU/0,5 GB, 1 Application Load Balancer mit 1 Kapazitätseinheit, rund um die Uhr): '
           f'{usd(base)}/Monat. API Gateway + Lambda kosten {usd(per_req * 1e6)} je Mio. Requests. Gleichstand bei rund '
           f'{num(base / per_req)} API-Requests/Monat (≈ {base / per_req / 2_592_000:.0f} req/s im Mittel).')
