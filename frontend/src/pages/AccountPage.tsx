@@ -1,11 +1,12 @@
 import { CalendarPlus, Copy } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { apiFetch, appConfig } from '@/api/client'
 import { copyText, revokeIcalUrl, rotateIcalUrl, storedIcalUrl, webcalUrl } from '@/api/ical'
+import { currentPush, disablePush, enablePush, pushSupported } from '@/api/push'
 import { currentSession, logout } from '@/auth'
 import { InstallSection } from '@/components/InstallHint'
 import { Button } from '@/components/ui/button'
-import { isAndroid } from '@/lib/platform'
+import { isAndroid, isIos } from '@/lib/platform'
 import { setTheme, storedTheme, type Theme } from '@/lib/theme'
 
 const roleLabel: Record<string, string> = { admin: 'Admin', lecturer: 'Dozent/in' }
@@ -133,6 +134,71 @@ function CalendarSection() {
   )
 }
 
+function PushSection() {
+  const supported = pushSupported()
+  const [on, setOn] = useState(false)
+  const [busy, setBusy] = useState(supported) // until the current state is known
+  const [error, setError] = useState<string | null>(null)
+
+  const refresh = () =>
+    currentPush()
+      .then((s) => setOn(s !== null))
+      .catch(() => undefined)
+      .finally(() => setBusy(false))
+  useEffect(() => void refresh(), [])
+
+  const toggle = async (enable: boolean) => {
+    setBusy(true)
+    setError(null)
+    try {
+      if (!enable) await disablePush()
+      else if (!(await enablePush())) {
+        setError('Dein Browser blockiert Benachrichtigungen. Erlaube sie für diese App in den Einstellungen.')
+      }
+    } catch {
+      setError('Das hat nicht geklappt. Bitte versuche es noch einmal.')
+    }
+    await refresh()
+  }
+
+  if (!appConfig().pushPublicKey) return null
+  return (
+    <div className="space-y-3 border-t pt-6">
+      <h3 className="font-medium">Benachrichtigungen</h3>
+      {supported ? (
+        <>
+          <label className="flex min-h-11 w-fit items-center gap-3">
+            <input
+              type="checkbox"
+              role="switch"
+              className="size-5 accent-primary"
+              checked={on}
+              disabled={busy}
+              onChange={(e) => void toggle(e.target.checked)}
+            />
+            Bei Ausfall benachrichtigen
+          </label>
+          <p className="text-sm text-muted-foreground">
+            Du bekommst eine Nachricht, wenn ein Termin deiner Kurse abgesagt wird. Gilt nur für dieses Gerät und endet,
+            wenn du dich abmeldest.
+          </p>
+        </>
+      ) : (
+        <p className="text-sm text-muted-foreground">
+          {isIos
+            ? 'Auf dem iPhone und iPad geht das nur in der installierten App: Füge sie zum Home-Bildschirm hinzu und öffne sie von dort.'
+            : 'Dein Browser unterstützt keine Benachrichtigungen.'}
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
+    </div>
+  )
+}
+
 const themes: [Theme, string][] = [
   ['system', 'System'],
   ['light', 'Hell'],
@@ -172,6 +238,12 @@ export default function AccountPage() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  const signOut = async () => {
+    setBusy(true)
+    await disablePush().catch(() => undefined) // while the token is still valid; signing out must work offline too
+    await logout(appConfig())
+  }
+
   const deleteAccount = async () => {
     const ok = window.confirm(
       'Account endgültig löschen?\n\nDeine Abos und dein Kalender-Link werden entfernt. Das lässt sich nicht rückgängig machen.',
@@ -200,10 +272,11 @@ export default function AccountPage() {
         <dt className="pt-2 text-muted-foreground">Rolle</dt>
         <dd>{session?.roles.map((r) => roleLabel[r] ?? r).join(', ') || 'Student/in'}</dd>
       </dl>
-      <Button variant="outline" disabled={busy} onClick={() => void logout(appConfig())}>
+      <Button variant="outline" disabled={busy} onClick={() => void signOut()}>
         Abmelden
       </Button>
       <ThemeSection />
+      <PushSection />
       <CalendarSection />
       <InstallSection />
       <div className="space-y-2 border-t pt-6">

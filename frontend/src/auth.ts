@@ -41,6 +41,16 @@ export const clearSession = () => {
   localStorage.removeItem(PLAN_CACHE)
 }
 
+/** The next user of this device must not get this user's push messages (ADR 0014); works without the server. */
+export const dropPush = async (): Promise<void> => {
+  try {
+    const worker = await navigator.serviceWorker.getRegistration()
+    await (await worker?.pushManager.getSubscription())?.unsubscribe()
+  } catch {
+    // no push support: nothing to remove
+  }
+}
+
 const claims = (jwt: string): Record<string, unknown> => {
   const payload = jwt.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
   return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(payload), (c) => c.charCodeAt(0))))
@@ -177,6 +187,7 @@ export async function logout(cfg: Config, revoke = true): Promise<void> {
       body: new URLSearchParams({ token: t.refreshToken, client_id: cfg.userPoolClientId }),
     }).catch(() => undefined) // signing out locally must work offline too
   }
+  await dropPush()
   clearSession()
   const params = new URLSearchParams({ client_id: cfg.userPoolClientId, logout_uri: redirectUri() })
   location.assign(`${cfg.authDomain}/logout?${params}`)

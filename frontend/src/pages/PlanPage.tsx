@@ -36,6 +36,12 @@ const savedFormat = new Intl.DateTimeFormat('de-DE', {
   timeZone: 'Europe/Berlin',
 })
 
+/** Day a push message links to (`/?day=2026-12-14`, public/push-sw.js). */
+const linkedDay = (search: string): string | undefined => {
+  const day = new URLSearchParams(search).get('day') ?? ''
+  return /^\d{4}-\d{2}-\d{2}$/.test(day) && !Number.isNaN(Date.parse(day)) ? day : undefined
+}
+
 const WEEKDAYS = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag']
 const VIEWS = { day: 'Tag', week: 'Woche', all: 'Übersicht' }
 
@@ -162,7 +168,7 @@ export default function PlanPage() {
   const [reload, setReload] = useState(0)
   const [now] = useState(() => new Date())
   const today = berlinDay(now)
-  const [day, setDay] = useState(today)
+  const [day, setDay] = useState(() => linkedDay(location.search) ?? today)
   const [view, setView] = useState<keyof typeof VIEWS>('day')
   const touch = useRef<{ x: number; y: number } | null>(null)
 

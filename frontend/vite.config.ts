@@ -15,7 +15,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       manifest: false,
       workbox: {
-        globIgnores: ['**/config.json'],
+        globIgnores: ['**/config.json', 'push-sw.js'],
+        importScripts: ['/push-sw.js'],
         navigateFallbackDenylist: [/^\/catalog\//],
         runtimeCaching: [{ urlPattern: ({ url }) => url.pathname === '/config.json', handler: 'NetworkFirst' }],
       },

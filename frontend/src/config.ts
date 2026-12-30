@@ -4,6 +4,8 @@ export type Config = {
   /** Cognito managed login, e.g. https://splan-dev-123.auth.eu-central-1.amazoncognito.com */
   authDomain: string
   userPoolClientId: string
+  /** VAPID public key as PEM (ADR 0014) */
+  pushPublicKey?: string
 }
 
 const absoluteUrl = (raw: Record<string, unknown>, key: keyof Config): string => {
@@ -19,7 +21,12 @@ export function parseConfig(raw: unknown): Config {
   if (typeof r.userPoolClientId !== 'string' || !r.userPoolClientId) {
     throw new Error('config.json: userPoolClientId is missing')
   }
-  return { apiUrl, authDomain, userPoolClientId: r.userPoolClientId }
+  return {
+    apiUrl,
+    authDomain,
+    userPoolClientId: r.userPoolClientId,
+    pushPublicKey: typeof r.pushPublicKey === 'string' ? r.pushPublicKey : undefined,
+  }
 }
 
 export async function loadConfig(): Promise<Config> {
