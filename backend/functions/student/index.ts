@@ -8,9 +8,10 @@ import { GetParameterCommand, SSMClient } from '@aws-sdk/client-ssm'
 import { AdminDeleteUserCommand, CognitoIdentityProviderClient } from '@aws-sdk/client-cognito-identity-provider'
 import type { APIGatewayProxyEventV2WithJWTAuthorizer } from 'aws-lambda'
 import type { Course } from '../../shared/api.ts'
-import { db, getCourse, subscribedCourseIds, tableName, userItems } from '../../shared/db.ts'
-import { error, json, noContent, userIdOf, userPoolOf, type Result } from '../../shared/http.ts'
-import { icalTokenHash, keys } from '../../shared/keys.ts'
+import { db, getCourse, pushItems, subscribedCourseIds, tableName, userItems } from '../../shared/db.ts'
+import { bodyObject, error, json, noContent, userIdOf, userPoolOf, type Result } from '../../shared/http.ts'
+import { icalTokenHash, keys, subscriptionItem } from '../../shared/keys.ts'
+import { isPushEndpoint, parsePushSubscription } from '../../shared/push.ts'
 
 const logger = new Logger({ serviceName: 'student' })
 const tracer = new Tracer({ serviceName: 'student' })
@@ -21,6 +22,7 @@ export const cognito = tracer.captureAWSv3Client(new CognitoIdentityProviderClie
 tracer.captureAWSv3Client(db)
 
 export const MAX_SUBSCRIPTIONS = 50
+export const MAX_DEVICES = 10
 const COURSE_ID = /^[a-z0-9-]{1,64}$/
 const SIGNATURE_TTL_S = 3600
 
@@ -84,7 +86,7 @@ const subscribe = async (userId: string, courseId: string) => {
   if (!ids.includes(courseId) && ids.length >= MAX_SUBSCRIPTIONS) {
     return error(409, 'conflict', `Subscription limit (${MAX_SUBSCRIPTIONS}) reached`)
   }
-  await db.send(new PutCommand({ TableName: tableName(), Item: keys.subscription(userId, courseId) }))
+  await db.send(new PutCommand({ TableName: tableName(), Item: subscriptionItem(userId, courseId) }))
   if (!ids.includes(courseId)) {
     metrics.addMetric('subscriptionAdded', MetricUnit.Count, 1)
     metrics.publishStoredMetrics()
@@ -94,6 +96,45 @@ const subscribe = async (userId: string, courseId: string) => {
 
 const unsubscribe = async (userId: string, courseId: string) => {
   await db.send(new DeleteCommand({ TableName: tableName(), Key: keys.subscription(userId, courseId) }))
+  return noContent
+}
+
+// --- Push subscriptions: notifications for cancelled sessions (ADR 0014) ---
+
+const enablePush = async (userId: string, body: Record<string, unknown> | string) => {
+  const subscription = parsePushSubscription(body)
+  if (typeof subscription === 'string') return error(400, 'bad_request', subscription)
+  const key = keys.push(userId, subscription.endpoint)
+  const devices = await pushItems(userId)
+  if (devices.length >= MAX_DEVICES && !devices.some((d) => d.key.SK === key.SK)) {
+    return error(409, 'conflict', `Device limit (${MAX_DEVICES}) reached`)
+  }
+  // Course subscriptions from before ADR 0014 lack the index key; opting in adds it, so no migration is needed.
+  const ids = await subscribedCourseIds(userId)
+  await Promise.all(
+    ids.map((courseId) =>
+      db
+        .send(
+          new PutCommand({
+            TableName: tableName(),
+            Item: subscriptionItem(userId, courseId),
+            ConditionExpression: 'attribute_exists(PK)', // unsubscribed in the meantime: stays gone
+          }),
+        )
+        .catch((err: unknown) => {
+          if ((err as Error).name !== 'ConditionalCheckFailedException') throw err
+        }),
+    ),
+  )
+  await db.send(new PutCommand({ TableName: tableName(), Item: { ...key, ...subscription } }))
+  return noContent
+}
+
+const disablePush = async (userId: string, body: Record<string, unknown> | string) => {
+  if (typeof body === 'string') return error(400, 'bad_request', body)
+  if (!isPushEndpoint(body.endpoint))
+    return error(400, 'bad_request', 'endpoint must be the URL of a known push service')
+  await db.send(new DeleteCommand({ TableName: tableName(), Key: keys.push(userId, body.endpoint) }))
   return noContent
 }
 
@@ -145,7 +186,7 @@ const deleteMe = async (userId: string, pool: string) => {
   const items = await userItems(userId)
   const tokenHash = items.find((i) => i.SK === 'ICAL')?.tokenHash as string | undefined
   if (tokenHash) await db.send(new DeleteCommand({ TableName: tableName(), Key: keys.icalLookup(tokenHash) }))
-  // At most 50 subscriptions + the iCal item, so single deletes are fine.
+  // At most 50 subscriptions, 10 devices and the iCal item, so single deletes are fine.
   await Promise.all(
     items.map((i) => db.send(new DeleteCommand({ TableName: tableName(), Key: { PK: i.PK, SK: i.SK } }))),
   )
@@ -170,6 +211,10 @@ export const handler = async (event: APIGatewayProxyEventV2WithJWTAuthorizer): P
           : error(404, 'not_found', 'Course not found')
       case 'DELETE /me/subscriptions/{courseId}':
         return COURSE_ID.test(courseId) ? await unsubscribe(userId, courseId) : noContent
+      case 'PUT /me/push-subscriptions':
+        return await enablePush(userId, bodyObject(event))
+      case 'DELETE /me/push-subscriptions':
+        return await disablePush(userId, bodyObject(event))
       case 'POST /me/ical-token':
         return await rotateIcalToken(userId, event.requestContext.domainName)
       case 'DELETE /me/ical-token':

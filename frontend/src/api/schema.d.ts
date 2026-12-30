@@ -97,6 +97,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/push-subscriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Notify this device when a session of a subscribed course is cancelled (idempotent)
+         * @description Opt-in per device (ADR 0014). The body is the browser's `PushSubscription` as JSON.
+         */
+        put: operations["enablePush"];
+        post?: never;
+        /** Stop notifying this device (idempotent) */
+        delete: operations["disablePush"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/ical-token": {
         parameters: {
             query?: never;
@@ -131,7 +152,7 @@ export interface paths {
         post?: never;
         /**
          * Delete own account (GDPR)
-         * @description Deletes subscriptions, iCal token and the Cognito user. The frontend signs out afterwards.
+         * @description Deletes subscriptions, push subscriptions, iCal token and the Cognito user. The frontend signs out afterwards.
          */
         delete: operations["deleteMe"];
         options?: never;
@@ -374,6 +395,20 @@ export interface components {
             lecturerId?: string | null;
             /** @description Display name, stored on the course so no user lookup is needed when reading */
             lecturerName?: string | null;
+        };
+        /** @description Address and keys of one browser, from the Push API (RFC 8291). */
+        PushSubscription: {
+            /**
+             * Format: uri
+             * @description Only the push services of Google, Apple, Mozilla and Microsoft are accepted.
+             */
+            endpoint: string;
+            keys: {
+                /** @description Public key of the browser, base64url */
+                p256dh: string;
+                /** @description Shared secret, base64url */
+                auth: string;
+            };
         };
         /** @description CloudFront signed URL parameters, valid for all files under `/catalog/` (ADR 0013). */
         CatalogAccess: {
@@ -639,6 +674,66 @@ export interface operations {
                 };
                 content?: never;
             };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    enablePush: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushSubscription"];
+            };
+        };
+        responses: {
+            /** @description Stored */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description Device limit (10) reached */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    disablePush: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uri */
+                    endpoint: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
         };
     };

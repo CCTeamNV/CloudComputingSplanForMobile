@@ -32,6 +32,12 @@ variable "catalog_reader_role" {
   default     = null
 }
 
+variable "push_sender_role" {
+  description = "IAM role name of the Lambda that sends push messages; may read only the VAPID key (ADR 0014)."
+  type        = string
+  default     = null
+}
+
 data "aws_caller_identity" "current" {}
 
 locals {
@@ -85,7 +91,7 @@ resource "aws_s3_bucket_policy" "site" {
 resource "aws_s3_object" "config" {
   bucket        = aws_s3_bucket.site.id
   key           = "config.json"
-  content       = jsonencode(var.config)
+  content       = jsonencode(merge(var.config, { pushPublicKey = tls_private_key.push.public_key_pem }))
   content_type  = "application/json"
   cache_control = "no-cache"
 }
@@ -147,6 +153,37 @@ resource "aws_iam_role_policy" "catalog_reader" {
   name   = "catalog-signing-key"
   role   = var.catalog_reader_role
   policy = data.aws_iam_policy_document.catalog_reader[0].json
+}
+
+# --- Web push: VAPID key pair (ADR 0014) ---
+
+# The browsers get the public key through config.json. A new key invalidates every push subscription.
+resource "tls_private_key" "push" {
+  algorithm   = "ECDSA"
+  ecdsa_curve = "P256"
+}
+
+resource "aws_ssm_parameter" "push_key" {
+  name  = "/${local.prefix}/push-signing-key"
+  type  = "SecureString"
+  value = tls_private_key.push.private_key_pem
+}
+
+data "aws_iam_policy_document" "push_sender" {
+  count = var.push_sender_role == null ? 0 : 1
+
+  statement {
+    actions   = ["ssm:GetParameter"]
+    resources = [aws_ssm_parameter.push_key.arn]
+  }
+}
+
+resource "aws_iam_role_policy" "push_sender" {
+  count = var.push_sender_role == null ? 0 : 1
+
+  name   = "push-signing-key"
+  role   = var.push_sender_role
+  policy = data.aws_iam_policy_document.push_sender[0].json
 }
 
 # --- CloudFront ---
@@ -255,6 +292,10 @@ output "catalog_key_pair_id" {
 
 output "catalog_key_param" {
   value = aws_ssm_parameter.catalog_key.name
+}
+
+output "push_key_param" {
+  value = aws_ssm_parameter.push_key.name
 }
 
 output "bucket" {

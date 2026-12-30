@@ -23,7 +23,8 @@ DynamoDB on-demand, eine Tabelle:
 | Studiengang | `PROGRAMS` | `PROGRAM#<id>` | name, semesters (nur per Seed gepflegt) |
 | Kurs | `COURSE#<id>` | `META` | name, programId, semester, lecturerId, lecturerName; GSI1PK `PROGRAM#<p>#SEM#<n>`, GSI2PK `LECTURER#<sub>` |
 | Termin | `COURSE#<id>` | `SESSION#<sessionId>` | start, end, room, kind, courseName, cancelled, originalRoom, note, updatedAt |
-| Abo | `USER#<sub>` | `SUB#<courseId>` | |
+| Abo | `USER#<sub>` | `SUB#<courseId>` | GSI3PK `SUBSCRIBERS#<courseId>` (ADR 0014) |
+| Push-Abo eines Geräts | `USER#<sub>` | `PUSH#<sha256(endpoint)>` | endpoint, keys (ADR 0014) |
 | iCal-Token des Users | `USER#<sub>` | `ICAL` | tokenHash |
 | iCal-Token-Lookup | `ICAL#<tokenHash>` | `META` | userId |
 

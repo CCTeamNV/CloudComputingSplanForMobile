@@ -4,7 +4,7 @@ import { createVerify, generateKeyPairSync } from 'node:crypto'
 import type { APIGatewayProxyEventV2WithJWTAuthorizer, APIGatewayProxyStructuredResultV2 } from 'aws-lambda'
 import { db } from '../../shared/db.ts'
 import { icalTokenHash } from '../../shared/keys.ts'
-import { catalogAccess, cognito, handler, MAX_SUBSCRIPTIONS, ssm } from './index.ts'
+import { catalogAccess, cognito, handler, MAX_DEVICES, MAX_SUBSCRIPTIONS, ssm } from './index.ts'
 
 const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 })
 const pem = privateKey.export({ type: 'pkcs1', format: 'pem' }).toString()
@@ -31,6 +31,9 @@ beforeEach(() => {
       case 'GetCommand':
         return { Item: table.find((i) => same(i, input.Key as Item)) }
       case 'PutCommand':
+        if (input.ConditionExpression && !table.some((i) => same(i, input.Item as Item))) {
+          throw Object.assign(new Error('gone'), { name: 'ConditionalCheckFailedException' })
+        }
         table = table.filter((i) => !same(i, input.Item as Item)).concat(input.Item as Item)
         return {}
       case 'DeleteCommand':
@@ -62,9 +65,10 @@ const captureLogs = async <T>(fn: () => Promise<T>): Promise<T> => {
   }
 }
 
-const call = async (routeKey: string, sub: string, courseId?: string) => {
+const call = async (routeKey: string, sub: string, courseId?: string, body?: unknown) => {
   const result = (await handler({
     routeKey,
+    body: body === undefined ? undefined : JSON.stringify(body),
     pathParameters: courseId === undefined ? undefined : { courseId },
     requestContext: {
       domainName: 'api.example.com',
@@ -232,4 +236,53 @@ test('DELETE /me keeps the Cognito user when the data could not be deleted', asy
   })
   assert.equal((await call('DELETE /me', 'user-a')).status, 500)
   assert.equal(cognitoCalls.mock.callCount(), 0, 'no Cognito deletion while data is left')
+})
+
+const device = (n = 1, endpoint = `https://fcm.googleapis.com/fcm/send/device-${n}`) => ({
+  endpoint,
+  keys: { p256dh: Buffer.alloc(65, 4).toString('base64url'), auth: Buffer.alloc(16, 1).toString('base64url') },
+})
+const enable = (sub: string, body: unknown) => call('PUT /me/push-subscriptions', sub, undefined, body)
+const devicesOf = (sub: string) => table.filter((i) => i.PK === `USER#${sub}` && i.SK.startsWith('PUSH#'))
+
+test('push opt-in: stored per device, adds the index key to old course subscriptions, removable, gone with the account', async () => {
+  table.push({ PK: 'USER#user-a', SK: 'SUB#cc' }) // from before ADR 0014
+  assert.equal((await enable('user-a', device())).status, 204)
+  assert.equal((await enable('user-a', device())).status, 204) // idempotent
+  assert.equal(devicesOf('user-a').length, 1)
+  assert.equal(table.find((i) => i.SK === 'SUB#cc')?.GSI3PK, 'SUBSCRIBERS#cc')
+
+  const off = (sub: string) => call('DELETE /me/push-subscriptions', sub, undefined, { endpoint: device().endpoint })
+  assert.equal((await off('user-b')).status, 204)
+  assert.equal(devicesOf('user-a').length, 1, 'user B cannot switch off a device of A')
+  assert.equal((await off('user-a')).status, 204)
+  assert.equal(devicesOf('user-a').length, 0)
+
+  await enable('user-a', device())
+  mock.method(cognito, 'send', async () => ({}))
+  await call('DELETE /me', 'user-a')
+  assert.ok(!table.some((i) => i.PK === 'USER#user-a'))
+})
+
+test('push opt-in rejects foreign endpoints, bad keys and more than the device limit', async () => {
+  for (const endpoint of [
+    'http://fcm.googleapis.com/x',
+    'https://169.254.169.254/latest/meta-data',
+    'https://fcm.googleapis.com.evil.example/x',
+    'https://evil.example/fcm.googleapis.com',
+    'https://user@fcm.googleapis.com/x',
+    'https://fcm.googleapis.com:8443/x',
+    'nope',
+    42,
+  ]) {
+    assert.equal((await enable('user-a', device(1, endpoint as string))).status, 400, String(endpoint))
+  }
+  assert.equal((await enable('user-a', { ...device(), keys: { p256dh: 'AAAA', auth: 'AAAA' } })).status, 400)
+  assert.equal((await enable('user-a', undefined)).status, 400)
+  for (const endpoint of ['https://web.push.apple.com/x', 'https://updates.push.services.mozilla.com/wpush/v2/x']) {
+    assert.equal((await enable('user-b', device(1, endpoint))).status, 204, endpoint)
+  }
+  for (let i = 0; i < MAX_DEVICES; i++) await enable('user-a', device(i))
+  assert.equal((await enable('user-a', device(99))).status, 409)
+  assert.equal((await enable('user-a', device(0))).status, 204)
 })

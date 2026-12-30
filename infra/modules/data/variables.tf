@@ -25,12 +25,12 @@ variable "access" {
   }
 }
 
-variable "stream_consumer" {
-  description = "Lambda triggered by the table stream, with an event filter pattern (JSON). null = no consumer."
-  type = object({
+variable "stream_consumers" {
+  description = "Lambdas triggered by the table stream, each with an event filter pattern (JSON). At most two (DynamoDB limit per shard)."
+  type = map(object({
     function_name  = string
     role           = string
     filter_pattern = string
-  })
-  default = null
+  }))
+  default = {}
 }

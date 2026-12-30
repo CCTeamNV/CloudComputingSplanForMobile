@@ -1,8 +1,8 @@
 // DynamoDB access for the patterns in ADR 0003. Query only, never Scan.
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb'
 import { DynamoDBDocumentClient, GetCommand, paginateQuery, type QueryCommandInput } from '@aws-sdk/lib-dynamodb'
-import type { Course, Program, Session } from './api.ts'
-import { keys, sessionRange, SESSION_PREFIX, SUB_PREFIX } from './keys.ts'
+import type { Course, Program, PushSubscription, Session } from './api.ts'
+import { keys, PUSH_PREFIX, sessionRange, SESSION_PREFIX, SUB_PREFIX } from './keys.ts'
 
 export const db = DynamoDBDocumentClient.from(new DynamoDBClient({}), {
   marshallOptions: { removeUndefinedValues: true },
@@ -122,7 +122,7 @@ export const sessionsInRange = async (courseId: string, from: string, to: string
   return items.map(toSession) // the SK sorts by start, DynamoDB returns ascending
 }
 
-/** Every item of a user (subscriptions, iCal), for account deletion. */
+/** Every item of a user (subscriptions, push subscriptions, iCal), for account deletion. */
 export const userItems = (userId: string): Promise<Item[]> =>
   queryAll({ KeyConditionExpression: 'PK = :pk', ExpressionAttributeValues: { ':pk': `USER#${userId}` } })
 
@@ -135,3 +135,27 @@ export const subscribedCourseIds = async (userId: string): Promise<string[]> =>
       ProjectionExpression: 'SK',
     })
   ).map((item) => (item.SK as string).slice(SUB_PREFIX.length))
+
+/** Users subscribed to a course (GSI3). */
+export const subscriberIds = async (courseId: string): Promise<string[]> =>
+  (
+    await queryAll({
+      IndexName: 'GSI3',
+      KeyConditionExpression: 'GSI3PK = :pk',
+      ExpressionAttributeValues: { ':pk': keys.subscribers(courseId) },
+    })
+  ).map((item) => (item.PK as string).slice('USER#'.length))
+
+/** Push subscriptions of a user, one per device that opted in. */
+export const pushItems = async (
+  userId: string,
+): Promise<{ key: { PK: string; SK: string }; subscription: PushSubscription }[]> =>
+  (
+    await queryAll({
+      KeyConditionExpression: 'PK = :pk AND begins_with(SK, :sub)',
+      ExpressionAttributeValues: { ':pk': `USER#${userId}`, ':sub': PUSH_PREFIX },
+    })
+  ).map((item) => ({
+    key: { PK: item.PK as string, SK: item.SK as string },
+    subscription: { endpoint: item.endpoint as string, keys: item.keys as PushSubscription['keys'] },
+  }))
