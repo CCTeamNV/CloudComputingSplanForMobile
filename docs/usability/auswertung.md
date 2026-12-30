@@ -42,29 +42,29 @@ Schweregrad: 3 kritisch · 2 mittel · 1 leicht. Wo das Protokoll keinen nennt, 
 
 | Nr. | Befund | Betroffen | Schweregrad | Vorschlag | Issue / PR | Status |
 |---|---|---|---|---|---|---|
-| B1 | Weg zum Homescreen ist unklar, alle suchten zuerst in der App | P1, P2, P3 | 3 | Anleitung für iOS und Android unter „Konto“, dazu ein ausblendbarer Hinweis nach dem Login | | offen |
-| B2 | Beim Herunterscrollen sprang der Plan eine Woche zurück. Wahrscheinliche Ursache: Die Wischgeste in `PlanPage.tsx` wertet nur die waagerechte Bewegung aus, schräges Scrollen zählt als Wischen | P1 | 2 | Nur wischen, wenn die Bewegung klar waagerecht ist | | offen |
-| B3 | „In Kalender öffnen“ funktioniert auf dem Samsung nicht, auf dem iPhone schon | P1 | 2 | Auf Android ausblenden und den Weg über „Link kopieren“ erklären | | offen |
-| B4 | Nächster Termin ist nicht direkt sichtbar, wenn heute keiner ist; Blättern nötig | P1, P2, P3 | 2 | An freien Tagen den nächsten Termin mit Sprung dorthin zeigen | | offen |
-| B5 | Aus der Kurssuche geht nicht hervor, wann ein Kurs stattfindet | P3 | 2 | Kurs antippen zeigt seine Termine | | offen |
-| B6 | Raumänderung fällt weniger auf als ein Ausfall | P2, P3 | 1 | Gelb hinterlegen, Symbol und Text bleiben | | offen |
-| B7 | Bei abgesagten Terminen fehlt der Raum | P1 | 1 | Raum durchgestrichen anzeigen | | offen |
-| B8 | Aktiver Tab in der unteren Leiste ist zu schwach markiert | P1 | 1 | Farbe oder Hintergrund für den aktiven Tab | | offen |
-| B9 | „Neuer Raum“ und Textfeld stehen zu dicht beieinander | P2 | 1 | Abstand vergrößern | | offen |
-| B10 | Keine Übersicht aller Termine unabhängig vom Datum, SPLAN hat dafür einen Umschalter | P2 | 1 | Mit B5 zum Teil abgedeckt, sonst später | | offen |
+| B1 | Weg zum Homescreen ist unklar, alle suchten zuerst in der App | P1, P2, P3 | 3 | Anleitung für iOS und Android unter „Konto“, dazu ein ausblendbarer Hinweis nach dem Login | #85 | offen |
+| B2 | Beim Herunterscrollen sprang der Plan eine Woche zurück. Wahrscheinliche Ursache: Die Wischgeste in `PlanPage.tsx` wertet nur die waagerechte Bewegung aus, schräges Scrollen zählt als Wischen | P1 | 2 | Nur wischen, wenn die Bewegung klar waagerecht ist | #86 | offen |
+| B3 | „In Kalender öffnen“ funktioniert auf dem Samsung nicht, auf dem iPhone schon | P1 | 2 | Auf Android ausblenden und den Weg über „Link kopieren“ erklären | #87 | offen |
+| B4 | Nächster Termin ist nicht direkt sichtbar, wenn heute keiner ist; Blättern nötig | P1, P2, P3 | 2 | An freien Tagen den nächsten Termin mit Sprung dorthin zeigen | #88 | offen |
+| B5 | Aus der Kurssuche geht nicht hervor, wann ein Kurs stattfindet | P3 | 2 | Kurs antippen zeigt seine Termine | #89 | offen |
+| B6 | Raumänderung fällt weniger auf als ein Ausfall | P2, P3 | 1 | Gelb hinterlegen, Symbol und Text bleiben | #90 | offen |
+| B7 | Bei abgesagten Terminen fehlt der Raum | P1 | 1 | Raum durchgestrichen anzeigen | #91 | offen |
+| B8 | Aktiver Tab in der unteren Leiste ist zu schwach markiert | P1 | 1 | Farbe oder Hintergrund für den aktiven Tab | #92 | offen |
+| B9 | „Neuer Raum“ und Textfeld stehen zu dicht beieinander | P2 | 1 | Abstand vergrößern | #93 | offen |
+| B10 | Keine Übersicht aller Termine unabhängig vom Datum, SPLAN hat dafür einen Umschalter | P2 | 1 | Mit B5 zum Teil abgedeckt, sonst später | #94 | offen |
 
 ## Vorschläge aus dem Team
 
 | Vorschlag | Stand im Code | Aufwand | Empfehlung |
 |---|---|---|---|
-| HHN-Blau | Farben sind zentrale Variablen in `index.css`; Kontrast hell und dunkel prüfen | klein | vor der Abgabe, vor den Screenshots (#32), löst B8 mit |
-| Suche über alle Semester | Sucht nur im gewählten Semester. Die Dateien aller Semester lassen sich im Client laden, kein Backend nötig | klein | vor der Abgabe, zusammen mit B5 |
-| Dark Mode manuell einstellen | Folgt nur dem System | klein | vor der Abgabe |
-| Kalenderauswahl | Nur Blättern und „Heute“ | klein als Datumsauswahl zum Springen, groß als Monatsansicht | Datumsauswahl vor der Abgabe |
+| HHN-Blau (#95) | Farben sind zentrale Variablen in `index.css`; Kontrast hell und dunkel prüfen | klein | vor der Abgabe, vor den Screenshots (#32), löst B8 mit |
+| Suche über alle Semester (#96) | Sucht nur im gewählten Semester. Die Dateien aller Semester lassen sich im Client laden, kein Backend nötig | klein | vor der Abgabe, zusammen mit B5 |
+| Dark Mode manuell einstellen (#97) | Folgt nur dem System | klein | vor der Abgabe |
+| Kalenderauswahl (#98) | Nur Blättern und „Heute“ | klein als Datumsauswahl zum Springen, groß als Monatsansicht | Datumsauswahl vor der Abgabe |
 | Deutsches Datumsformat | Anzeige ist überall deutsch. Nur die Eingabefelder unter „Verwaltung“ richten sich nach der Browsersprache | klein | niedrige Priorität, betrifft nur Admins mit anderssprachigem Browser |
 | Dozent beim Anlegen eines Kurses hinzufügen | Gibt es schon, aber nur über die E-Mail-Suche und mit Anzeigename von Hand | klein | klären, was genau fehlt; vermutlich ist die Funktion nur schwer zu erkennen |
 | Kurs für neues Semester wiederholen | Neue Terminreihe im bestehenden Kurs geht schon; alte Termine muss man einzeln löschen, alte Abos bleiben | mittel | nach der Abgabe; erst entscheiden, was mit den Abos passiert |
-| Benachrichtigung bei Ausfall | Web-Push ist in ADR 0014 geplant (#36), fünf PRs | groß | nach der Abgabe; ADR als Ausblick zeigen |
+| Benachrichtigung bei Ausfall (#36) | Web-Push ist in ADR 0014 geplant (#36), fünf PRs | groß | nach der Abgabe; ADR als Ausblick zeigen |
 
 ## Fazit
 
