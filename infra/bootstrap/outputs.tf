@@ -5,7 +5,7 @@ output "state_bucket" {
 
 output "plan_role_arn" {
   description = "GitHub variable AWS_PLAN_ROLE_ARN."
-  value       = aws_iam_role.plan.arn
+  value       = one(aws_iam_role.plan[*].arn)
 }
 
 output "apply_role_arns" {

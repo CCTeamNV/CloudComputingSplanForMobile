@@ -5,7 +5,7 @@ variable "region" {
 }
 
 variable "github_subject_prefix" {
-  description = "OIDC sub claim prefix of the repo. The org uses immutable subjects (owner@id/repo@id), see GET repos/<repo>/actions/oidc/customization/sub."
+  description = "OIDC sub claim prefix of the repo; empty creates no CI roles (scripts/deploy.sh, foreign accounts). The org uses immutable subjects (owner@id/repo@id), see GET repos/<repo>/actions/oidc/customization/sub."
   type        = string
   default     = "repo:CCTeamNV@350441977/CloudComputingSplanForMobile@1415461481"
 }

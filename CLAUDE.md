@@ -52,8 +52,11 @@ aws login --profile splan && export AWS_PROFILE=splan
 # einmal pro Account
 cd infra/bootstrap && terraform init && terraform apply
 
+# alles in einem (Bootstrap ohne CI-Rollen, Infrastruktur, Frontend, Seed), auch für fremde Accounts
+scripts/deploy.sh [dev|prod]
+
 # Umgebung deployen / zerstören
-cd infra/envs/dev && terraform init && terraform apply
+cd infra/envs/dev && terraform init -backend-config="bucket=splan-tfstate-<account-id>" && terraform apply
 cd infra/envs/dev && terraform destroy
 
 npm ci                      # alle Workspaces
