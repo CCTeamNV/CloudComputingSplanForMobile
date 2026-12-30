@@ -1,7 +1,7 @@
 # 0014: Benachrichtigung bei Ausfall per Web-Push
 
-- Status: vorgeschlagen
-- Datum: 2026-12-09
+- Status: akzeptiert
+- Datum: 2026-12-09, umgesetzt 2026-12-30 (#36)
 
 ## Kontext
 
@@ -42,12 +42,12 @@ Heute fehlt dafür der Weg vom Kurs zu seinen Abonnent:innen: Abos liegen nur al
 4. **Nichts Neues** – Markierung im Plan und iCal-Feed reichen; Kalender-Apps zeigen den Ausfall nach ihrem nächsten
    Abruf (Stunden bei Google).
 
-## Entscheidung (Vorschlag)
+## Entscheidung
 
 **Option 2, Web-Push**, weil sie ohne Antrag, Domain und Grundgebühr auskommt und auf den Service Worker aus #35
 aufsetzt. E-Mail bleibt Ausbaustufe, falls eine eigene Domain dazukommt.
 
-Umsetzung in kleinen Schritten, jeder mit eigenem PR:
+Umsetzung:
 
 1. **Vertrag** (`docs/api.yaml`): `PUT /me/push-subscriptions` (Body: Push-Abo des Browsers) und
    `DELETE /me/push-subscriptions` (Body: Endpoint), Lambda `student`.
@@ -55,11 +55,16 @@ Umsetzung in kleinen Schritten, jeder mit eigenem PR:
    - Push-Abo: `USER#<sub>` / `PUSH#<sha256(endpoint)>` mit Endpoint und Schlüsseln. Liegt unter `USER#`, wird also
      beim Löschen des Kontos mit entfernt.
    - Neuer sparser Index **GSI3** nur auf Abo-Items: `GSI3PK = SUBSCRIBERS#<courseId>`, Projektion `KEYS_ONLY`. Neue
-     Abos bekommen das Attribut beim Schreiben; bestehende einmal per Skript nachtragen.
+     Abos bekommen das Attribut beim Schreiben; bei bestehenden trägt `student` es nach, sobald jemand
+     Benachrichtigungen einschaltet (nur dann wird es gebraucht). So entfällt ein Migrationsskript.
 3. **Auslöser**: neue Lambda `notify` als zweiter Verbraucher des Streams, gefiltert auf `SESSION#`-Items mit
    `OldImage.cancelled = false` und `NewImage.cancelled = true`. Sie liest die Abonnent:innen über GSI3, deren
    `PUSH#`-Items und schickt je Gerät eine Nachricht („Cloud Computing am Mo, 14.12., 08:00 fällt aus“), nur für Termine
    in der Zukunft. Antwortet der Push-Dienst mit 404/410, wird das Push-Abo gelöscht.
+   - Verschlüsselung und Signatur übernimmt die Bibliothek `web-push`, statt Kryptografie selbst zu schreiben.
+   - Die Endpoint-URL kommt vom Client. `student` nimmt nur Adressen der bekannten Push-Dienste an, damit `notify` nie
+     beliebige Server aufruft (Server-Side Request Forgery), und höchstens 10 Geräte pro Konto.
+   - Kommt ein Stream-Batch nach einem Fehler doppelt, ersetzt die zweite Nachricht auf dem Gerät die erste (`tag`).
 4. **Schlüssel**: VAPID-Schlüsselpaar wie der Katalog-Schlüssel aus ADR 0013 per `tls_private_key` (ECDSA P-256) in
    Terraform; der private Teil liegt als SecureString in SSM (nur `notify` darf lesen), der öffentliche kommt in
    `config.json`.
@@ -67,7 +72,7 @@ Umsetzung in kleinen Schritten, jeder mit eigenem PR:
    Der Service Worker zeigt die Nachricht und öffnet beim Antippen den Plan am betroffenen Tag. Abmelden entfernt das
    Push-Abo des Geräts.
 
-Rechte (ADR 0008): `notify` bekommt `dynamodb:Query` und `GetItem` auf Tabelle und GSI3, `DeleteItem` für tote
+Rechte (ADR 0008): `notify` bekommt `dynamodb:Query` auf Tabelle und GSI3, `DeleteItem` für tote
 Push-Abos, Stream lesen, `ssm:GetParameter` auf den VAPID-Schlüssel. `student` bekommt keine neuen Rechte.
 
 ## Konsequenzen
@@ -79,5 +84,5 @@ Push-Abos, Stream lesen, `ssm:GetParameter` auf den VAPID-Schlüssel. `student` 
 - Zustellung ist „best effort“: Push-Dienste garantieren keine Zustellung, Geräte im Energiesparmodus verzögern.
   Markierung und iCal bleiben die verlässlichen Wege.
 - Testbar per Unit-Test (Filter, Fan-out, Aufräumen bei 410) und von Hand auf echten Geräten; im Headless-Browser kaum.
-- Aufwand: fünf kleine PRs, etwa so viel wie Admin-Bereich und Dozentenansicht zusammen. Lohnt sich nur, wenn bis zur
-  Abgabe am 18.01. sonst nichts Wichtigeres offen ist (#26, #27, #33, #34 zuerst).
+- Verschiebt ein Admin einen Termin und sagt ihn im selben Schritt ab, entsteht ein neues Item (ADR 0003) und es geht
+  keine Nachricht raus.

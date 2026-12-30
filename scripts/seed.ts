@@ -13,7 +13,7 @@ import {
   CognitoIdentityProviderClient,
   type AttributeType,
 } from '@aws-sdk/client-cognito-identity-provider'
-import { keys } from '../backend/shared/keys.ts'
+import { keys, subscriptionItem } from '../backend/shared/keys.ts'
 import {
   courses,
   isValidPassword,
@@ -165,7 +165,7 @@ await putAll(
 
 // Load-test users follow the SEB courses of one semester, so their plan has content.
 const followed = courses.filter((c) => c.programId === 'seb' && c.semester === TEST_USER_SEMESTER).map((c) => c.id)
-await putAll(testUsers.flatMap((userId) => followed.map((courseId) => keys.subscription(userId, courseId))))
+await putAll(testUsers.flatMap((userId) => followed.map((courseId) => subscriptionItem(userId, courseId))))
 
 // --- Prune: SEB courses from an earlier plan ---
 const query = async (input: Omit<ConstructorParameters<typeof QueryCommand>[0], 'TableName'>) => {

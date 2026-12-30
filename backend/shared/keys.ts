@@ -7,12 +7,23 @@ export const keys = {
   course: (courseId: string) => ({ PK: `COURSE#${courseId}`, SK: 'META' }),
   session: (courseId: string, sessionId: string) => ({ PK: `COURSE#${courseId}`, SK: `SESSION#${sessionId}` }),
   subscription: (userId: string, courseId: string) => ({ PK: `USER#${userId}`, SK: `SUB#${courseId}` }),
+  push: (userId: string, endpoint: string) => ({
+    PK: `USER#${userId}`,
+    SK: `PUSH#${createHash('sha256').update(endpoint).digest('hex')}`,
+  }),
   icalOfUser: (userId: string) => ({ PK: `USER#${userId}`, SK: 'ICAL' }),
   icalLookup: (tokenHash: string) => ({ PK: `ICAL#${tokenHash}`, SK: 'META' }),
-  // GSI1: courses of a program semester, GSI2: courses of a lecturer
+  // GSI1: courses of a program semester, GSI2: courses of a lecturer, GSI3: subscribers of a course
   programSemester: (programId: string, semester: number) => `PROGRAM#${programId}#SEM#${semester}`,
   lecturer: (lecturerId: string) => `LECTURER#${lecturerId}`,
+  subscribers: (courseId: string) => `SUBSCRIBERS#${courseId}`,
 }
+
+/** A subscription as stored, with the index key that leads from the course to its subscribers (ADR 0014). */
+export const subscriptionItem = (userId: string, courseId: string) => ({
+  ...keys.subscription(userId, courseId),
+  GSI3PK: keys.subscribers(courseId),
+})
 
 /** iCal tokens are stored only as SHA-256 hex (ADR 0007); the plain token exists only in the user's URL. */
 export const icalTokenHash = (token: string): string => createHash('sha256').update(token).digest('hex')
@@ -20,6 +31,7 @@ export const ICAL_TOKEN = /^[A-Za-z0-9_-]{43}$/ // 32 random bytes as base64url
 
 export const SESSION_PREFIX = 'SESSION#'
 export const SUB_PREFIX = 'SUB#'
+export const PUSH_PREFIX = 'PUSH#'
 
 const ALPHABET = 'abcdefghijklmnopqrstuvwxyz0123456789'
 const SESSION_ID = /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})Z-[a-z0-9]{6}$/

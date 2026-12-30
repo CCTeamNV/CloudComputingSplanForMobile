@@ -23,6 +23,8 @@ iCal-Abo, Admin-UI (Kurse/Termine/Rollen), Dozent sagt eigene Termine ab bzw. ä
 - Daten: DynamoDB on-demand, Single-Table-Design (`docs/decisions/0003-dynamodb-single-table.md`)
 - Kurse und Termine: statische JSON-Dateien unter `/catalog/` auf CloudFront, erzeugt per DynamoDB Stream, Zugriff per
   signierter URL (`docs/decisions/0013-static-catalog-and-sessions.md`)
+- Benachrichtigung bei Ausfall: Web-Push über Lambda `notify` am DynamoDB Stream, Opt-in pro Gerät
+  (`docs/decisions/0014-cancellation-notifications.md`)
 - Auth: Cognito User Pool; Gruppen `lecturer`, `admin`; ohne Gruppe = Student
 - Monitoring: CloudWatch Logs/Metrics/Dashboard, X-Ray, SNS-E-Mail-Alarme
 - Lasttest: k6 als Container auf ECS Fargate (on-demand)
@@ -33,7 +35,7 @@ iCal-Abo, Admin-UI (Kurse/Termine/Rollen), Dozent sagt eigene Termine ab bzw. ä
 
 ```
 frontend/                React-PWA inkl. /admin-Bereich (lazy geladen)
-backend/functions/<name> je eine Lambda pro Domäne: catalog, student, lecturer, admin, ical, pre-signup
+backend/functions/<name> je eine Lambda pro Domäne: catalog, student, lecturer, admin, ical, pre-signup, notify
 backend/shared/          Datenmodell-Typen, DynamoDB-Zugriff
 infra/bootstrap/         State-Bucket + GitHub-OIDC-Rolle (lokaler State, 1x pro Account)
 infra/modules/           app (ganze Umgebung), auth, api, data, frontend, monitoring, loadtest

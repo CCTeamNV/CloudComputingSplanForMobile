@@ -78,4 +78,4 @@ Nur Fehlerbehebung. Nice-to-haves (Offline-Cache, Benachrichtigungen) nur, wenn 
 ## Backlog (Nice-to-have)
 
 - [ ] Offline-Cache: Service Worker (`vite-plugin-pwa`) und zuletzt geladener Plan mit Stand (#35, PR #79)
-- [ ] Benachrichtigung bei Ausfall abonnierter Kurse (#36): Variantenvergleich in ADR 0014 (vorgeschlagen)
+- [x] Benachrichtigung bei Ausfall abonnierter Kurse per Web-Push (#36, ADR 0014)

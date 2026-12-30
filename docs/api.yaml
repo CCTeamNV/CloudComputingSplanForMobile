@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: SPLAN for Mobile API
-  version: 0.2.0
+  version: 0.3.0
   description: |
     Contract between frontend and backend. Change it via PR before implementing.
 
@@ -170,6 +170,44 @@ paths:
         "204": { description: Unsubscribed }
         "401": { $ref: "#/components/responses/Unauthorized" }
 
+  /me/push-subscriptions:
+    put:
+      tags: [student]
+      summary: Notify this device when a session of a subscribed course is cancelled (idempotent)
+      description: Opt-in per device (ADR 0014). The body is the browser's `PushSubscription` as JSON.
+      operationId: enablePush
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PushSubscription" }
+      responses:
+        "204": { description: Stored }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "409":
+          description: Device limit (10) reached
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+    delete:
+      tags: [student]
+      summary: Stop notifying this device (idempotent)
+      operationId: disablePush
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [endpoint]
+              properties:
+                endpoint: { type: string, format: uri, maxLength: 2048 }
+      responses:
+        "204": { description: Removed }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
   /me/ical-token:
     post:
       tags: [student]
@@ -204,7 +242,7 @@ paths:
     delete:
       tags: [student]
       summary: Delete own account (GDPR)
-      description: Deletes subscriptions, iCal token and the Cognito user. The frontend signs out afterwards.
+      description: Deletes subscriptions, push subscriptions, iCal token and the Cognito user. The frontend signs out afterwards.
       operationId: deleteMe
       responses:
         "204": { description: Deleted }
@@ -564,6 +602,23 @@ components:
           type: [string, "null"]
           maxLength: 120
           description: Display name, stored on the course so no user lookup is needed when reading
+
+    PushSubscription:
+      type: object
+      description: Address and keys of one browser, from the Push API (RFC 8291).
+      required: [endpoint, keys]
+      properties:
+        endpoint:
+          type: string
+          format: uri
+          maxLength: 2048
+          description: Only the push services of Google, Apple, Mozilla and Microsoft are accepted.
+        keys:
+          type: object
+          required: [p256dh, auth]
+          properties:
+            p256dh: { type: string, description: "Public key of the browser, base64url" }
+            auth: { type: string, description: "Shared secret, base64url" }
 
     CatalogAccess:
       type: object

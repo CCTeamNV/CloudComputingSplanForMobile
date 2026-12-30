@@ -25,6 +25,10 @@ resource "aws_dynamodb_table" "this" {
     name = "GSI2PK"
     type = "S"
   }
+  attribute {
+    name = "GSI3PK"
+    type = "S"
+  }
 
   # Courses of a program semester: PROGRAM#<p>#SEM#<n>
   global_secondary_index {
@@ -42,6 +46,16 @@ resource "aws_dynamodb_table" "this" {
     projection_type = "ALL"
     key_schema {
       attribute_name = "GSI2PK"
+      key_type       = "HASH"
+    }
+  }
+
+  # Subscribers of a course: SUBSCRIBERS#<courseId>, only on subscription items (ADR 0014)
+  global_secondary_index {
+    name            = "GSI3"
+    projection_type = "KEYS_ONLY"
+    key_schema {
+      attribute_name = "GSI3PK"
       key_type       = "HASH"
     }
   }
@@ -77,11 +91,9 @@ resource "aws_iam_role_policy" "access" {
   policy = data.aws_iam_policy_document.access[each.key].json
 }
 
-# --- Stream consumer: the catalog publisher (ADR 0013) ---
+# --- Stream consumers: catalog publisher (ADR 0013) and push notifications (ADR 0014) ---
 
 data "aws_iam_policy_document" "stream" {
-  count = var.stream_consumer == null ? 0 : 1
-
   statement {
     actions   = ["dynamodb:DescribeStream", "dynamodb:GetRecords", "dynamodb:GetShardIterator", "dynamodb:ListStreams"]
     resources = ["${aws_dynamodb_table.this.arn}/stream/*"]
@@ -89,33 +101,44 @@ data "aws_iam_policy_document" "stream" {
 }
 
 resource "aws_iam_role_policy" "stream" {
-  count = var.stream_consumer == null ? 0 : 1
+  for_each = var.stream_consumers
 
   name   = "dynamodb-stream"
-  role   = var.stream_consumer.role
-  policy = data.aws_iam_policy_document.stream[0].json
+  role   = each.value.role
+  policy = data.aws_iam_policy_document.stream.json
 }
 
 resource "aws_lambda_event_source_mapping" "stream" {
-  count = var.stream_consumer == null ? 0 : 1
+  for_each = var.stream_consumers
 
   event_source_arn  = aws_dynamodb_table.this.stream_arn
-  function_name     = var.stream_consumer.function_name
+  function_name     = each.value.function_name
   starting_position = "LATEST" # existing data: run the rebuild once (backend/README.md)
 
   # A few seconds of batching keeps imports from rewriting the same file per item; well within the ~2 min target.
   batch_size                         = 100
   maximum_batching_window_in_seconds = 5
 
-  # Retries are safe (the function rewrites from current state); a lost batch is repaired by the rebuild.
+  # Retries are safe: the catalog is rewritten from current state, a repeated push replaces the first on the device.
   maximum_retry_attempts         = 3
   bisect_batch_on_function_error = true
 
   filter_criteria {
     filter {
-      pattern = var.stream_consumer.filter_pattern
+      pattern = each.value.filter_pattern
     }
   }
 
   depends_on = [aws_iam_role_policy.stream]
+}
+
+# Before ADR 0014 there was a single consumer.
+moved {
+  from = aws_iam_role_policy.stream[0]
+  to   = aws_iam_role_policy.stream["catalog"]
+}
+
+moved {
+  from = aws_lambda_event_source_mapping.stream[0]
+  to   = aws_lambda_event_source_mapping.stream["catalog"]
 }

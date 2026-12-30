@@ -14,7 +14,9 @@ module "api" {
     # Cognito trigger, no routes and no permissions besides logs/X-Ray. loadtest.example.com: k6 users (seeded without mail).
     pre-signup = { environment = { ALLOWED_DOMAINS = join(",", var.allowed_email_domains) } }
     # Stream trigger, writes /catalog/*.json (ADR 0013); the rebuild of all files needs more than 10 s.
-    catalog  = { timeout = 120, environment = { CATALOG_BUCKET = module.frontend.bucket } }
+    catalog = { timeout = 120, environment = { CATALOG_BUCKET = module.frontend.bucket } }
+    # Stream trigger, web push for cancelled sessions (ADR 0014).
+    notify   = { timeout = 120, environment = { APP_URL = module.frontend.url, PUSH_KEY_PARAM = module.frontend.push_key_param } }
     lecturer = { routes = ["GET /lecturer/courses", "PATCH /lecturer/courses/{courseId}/sessions/{sessionId}"] }
     # Public route (secret token in the URL, ADR 0007); read-only.
     ical = { routes = ["GET /ical/{token}"] }
@@ -35,6 +37,8 @@ module "api" {
         "GET /me/subscriptions",
         "PUT /me/subscriptions/{courseId}",
         "DELETE /me/subscriptions/{courseId}",
+        "PUT /me/push-subscriptions",
+        "DELETE /me/push-subscriptions",
         "POST /me/ical-token",
         "DELETE /me/ical-token",
         "DELETE /me",
@@ -82,16 +86,31 @@ module "data" {
     admin    = { role = module.api.role_names.admin, actions = ["dynamodb:GetItem", "dynamodb:Query", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem", "dynamodb:BatchWriteItem"] }
     ical     = { role = module.api.role_names.ical, actions = ["dynamodb:GetItem", "dynamodb:Query"] }
     lecturer = { role = module.api.role_names.lecturer, actions = ["dynamodb:GetItem", "dynamodb:Query", "dynamodb:UpdateItem"] }
+    notify   = { role = module.api.role_names.notify, actions = ["dynamodb:Query", "dynamodb:DeleteItem"] }
     student  = { role = module.api.role_names.student, actions = ["dynamodb:Query", "dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:DeleteItem"] }
   }
 
-  # Only catalog data reaches the publisher, never USER# or ICAL# items.
-  stream_consumer = {
-    function_name = module.api.function_names.catalog
-    role          = module.api.role_names.catalog
-    filter_pattern = jsonencode({
-      dynamodb = { Keys = { PK = { S = ["PROGRAMS", { prefix = "COURSE#" }] } } }
-    })
+  stream_consumers = {
+    # Only catalog data reaches the publisher, never USER# or ICAL# items.
+    catalog = {
+      function_name = module.api.function_names.catalog
+      role          = module.api.role_names.catalog
+      filter_pattern = jsonencode({
+        dynamodb = { Keys = { PK = { S = ["PROGRAMS", { prefix = "COURSE#" }] } } }
+      })
+    }
+    # Only sessions that have just been cancelled.
+    notify = {
+      function_name = module.api.function_names.notify
+      role          = module.api.role_names.notify
+      filter_pattern = jsonencode({
+        dynamodb = {
+          Keys     = { SK = { S = [{ prefix = "SESSION#" }] } }
+          OldImage = { cancelled = { BOOL = [false] } }
+          NewImage = { cancelled = { BOOL = [true] } }
+        }
+      })
+    }
   }
 }
 
@@ -101,6 +120,7 @@ module "frontend" {
   env                 = var.env
   catalog_writer_role = module.api.role_names.catalog
   catalog_reader_role = module.api.role_names.student
+  push_sender_role    = module.api.role_names.notify
   config = {
     apiUrl           = module.api.api_url
     region           = "eu-central-1"

@@ -95,6 +95,8 @@ flowchart LR
 
     DDB[("DynamoDB<br/>on-demand, Single Table")]
     LC["λ catalog<br/>schreibt JSON-Dateien"]
+    LN["λ notify<br/>Ausfall melden"]
+    PUSH["Push-Dienste<br/>Google, Apple, Mozilla"]
     SSM["SSM Parameter Store<br/>Signaturschlüssel"]
 
     subgraph Observability
@@ -116,11 +118,13 @@ flowchart LR
     APIGW --> LS & LL & LA & LI & LH
     LS -. "signiert URLs" .-> SSM
     LS & LL & LA & LI --> DDB
-    DDB -. "Stream" .-> LC
+    DDB -. "Stream" .-> LC & LN
+    LN -- "bei Absage" --> PUSH -.-> U
+    LN -.-> SSM
     LC -- "bei Änderung" --> S3F
     LS & LA -.-> COG
-    APIGW & LC & LS & LL & LA & LI -.-> CW
-    LC & LS & LL & LA & LI -.-> XR
+    APIGW & LC & LN & LS & LL & LA & LI -.-> CW
+    LC & LN & LS & LL & LA & LI -.-> XR
     CW -.-> SNS
     ECR -.-> ECS -- "Last" --> APIGW & CF
 ```
@@ -223,13 +227,16 @@ Cognito User Pool ([ADR 0006](docs/decisions/0006-cognito-groups-authorization.m
 ### Datenschutz
 
 Datensparsam im Sinne der Datenschutz-Grundverordnung: Gespeichert werden nur E-Mail (Cognito), User-ID, Abos und iCal-Token-Hash, alles in `eu-central-1`.
+Wer Benachrichtigungen einschaltet, speichert zusätzlich die Push-Adresse und Schlüssel des Geräts. Die Nachricht (Kurs
+und Zeit) läuft Ende-zu-Ende-verschlüsselt über den Push-Dienst des Browsers, also Google, Apple, Mozilla oder Microsoft
+([ADR 0014](docs/decisions/0014-cancellation-notifications.md)).
 Logs enthalten keine personenbezogenen Daten (30 Tage Retention).
 
 **Account löschen** (`DELETE /me`, Lambda `student`): Die User-ID kommt nur aus dem JWT, man kann also nur das eigene
 Konto löschen. Die Reihenfolge verhindert verwaiste personenbezogene Daten:
 
 1. iCal-Lookup `ICAL#<hash>` löschen, damit die Kalender-URL sofort 404 liefert
-2. alle Items `USER#<sub>` löschen (Abos, iCal-Eintrag)
+2. alle Items `USER#<sub>` löschen (Abos, Push-Adressen, iCal-Eintrag)
 3. zuletzt den Cognito-User (`AdminDeleteUser`, IAM nur auf diesen User Pool)
 
 Scheitert ein Schritt, existiert das Konto noch und das Löschen lässt sich einfach wiederholen; ein bereits gelöschter
@@ -241,7 +248,7 @@ Die Hochschul-Mail ist danach wieder frei für eine neue Registrierung.
 
 Stand des Terraform-Codes (`infra/modules/*`). Jede Lambda hat zusätzlich nur `logs:CreateLogStream`/`PutLogEvents` auf
 ihre eigene Log-Gruppe und `xray:PutTraceSegments`/`PutTelemetryRecords` (X-Ray kennt keine Ressourcen-Rechte, daher
-`*`). „Tabelle“ heißt die DynamoDB-Tabelle der Umgebung samt ihrer zwei Indizes.
+`*`). „Tabelle“ heißt die DynamoDB-Tabelle der Umgebung samt ihrer drei Indizes.
 
 | Rolle | Rechte | Ressource |
 |---|---|---|
@@ -255,6 +262,9 @@ ihre eigene Log-Gruppe und `xray:PutTraceSegments`/`PutTelemetryRecords` (X-Ray 
 | λ `catalog` | `dynamodb:Query`, `GetItem` | Tabelle |
 | | `dynamodb:DescribeStream`, `GetRecords`, `GetShardIterator`, `ListStreams` | nur der Stream der Tabelle |
 | | `s3:PutObject`, `DeleteObject` | nur `catalog/*` im Frontend-Bucket |
+| λ `notify` | `dynamodb:Query`, `DeleteItem` (abgelaufene Push-Adressen) | Tabelle |
+| | `dynamodb:DescribeStream`, `GetRecords`, `GetShardIterator`, `ListStreams` | nur der Stream der Tabelle |
+| | `ssm:GetParameter` | nur der Parameter mit dem Schlüssel für Push-Nachrichten |
 | λ `pre-signup`, λ `health` | keine weiteren | – |
 | CloudFront (OAC) | `s3:GetObject` | Frontend-Bucket, nur für diese Distribution (`AWS:SourceArn`) |
 | k6 Execution-Rolle | `ecr:BatchGetImage`, `GetDownloadUrlForLayer`; `logs:CreateLogStream`, `PutLogEvents`; `ecr:GetAuthorizationToken` (ohne Ressourcen-Rechte, `*`) | ECR-Repo und Log-Gruppe des Lastgenerators; keine Task-Rolle |
@@ -289,6 +299,7 @@ CloudWatch und X-Ray ([ADR 0010](docs/decisions/0010-cloudwatch-xray-monitoring.
 
 Free Tier: 10 Alarm-Metriken pro Account für dev und prod zusammen, also 5 pro Umgebung (die 5xx-Rate zählt doppelt).
 Lambda-Errors und -Throttles der API-Funktionen kommen als 5xx an und stehen im Dashboard, daher kein eigener Alarm.
+`notify` hat keinen: Push ist eine Zugabe, der Ausfall steht unabhängig davon im Plan und im Kalender.
 Dashboards: 2 von 3 freien, fachliche Metriken: 4 von 10 freien.
 
 **Alarm testen** (dev): `aws lambda invoke --function-name splan-dev-catalog --payload '{"Records":1}' --cli-binary-format raw-in-base64-out /dev/null`
