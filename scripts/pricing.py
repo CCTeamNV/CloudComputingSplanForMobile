@@ -115,7 +115,7 @@ def num(x):
 
 
 def total(users):
-    return plan(users) + subscriptions(users) + ical(users)
+    return plan(users) + subscriptions(users) + ical(users, 'lambda+gzip')  # gzip since #78
 
 
 # Self-check: tiers, free tier and the cache hit model behave.
@@ -162,9 +162,9 @@ if __name__ == '__main__':
         print(f'| {name} | {usd(s)} ({100 * (s - l) / l:+.0f} %) | {usd(l)} | {usd(b)} ({100 * (b - l) / l:+.0f} %) '
               f'| {usd(sf)} / {usd(lf)} / {usd(bf)} |')
 
-    print(f'\n### iCal: Lambda (heute) vs. CloudFront-Cache (TTL 60 min), 10 Hochschulen\n')
-    print(f'Nur die iCal-Abrufe, {ICAL_SHARE:.0%} der Nutzer mit Abo, Listenpreis ohne Free Tier.\n')
-    print('| Abruf-Intervall | Abrufe/Monat | Lambda (heute) | Lambda + gzip | Cache | Cache + gzip |')
+    print('\n### iCal: Lambda (heute) vs. CloudFront-Cache (TTL 60 min)\n')
+    print(f'Nur die iCal-Abrufe, {100 * ICAL_SHARE:.0f} % der Nutzer mit Abo, Listenpreis ohne Free Tier. 10 Hochschulen, je Abruf-Intervall:\n')
+    print('| Abruf-Intervall | Abrufe/Monat | Lambda ohne gzip (bis #78) | Lambda + gzip (heute) | Cache | Cache + gzip |')
     print('|---|---|---|---|---|---|')
     users = 100_000
     for interval in (15, 60, 480):
@@ -173,6 +173,16 @@ if __name__ == '__main__':
         pct = lambda x: f'{usd(x)} ({100 * (x - lam) / lam:+.0f} %)'
         print(f'| {interval} min | {num(ical(users, "lambda", interval)["api"])} | {usd(lam)} | {pct(lgz)} '
               f'| {pct(cache)} | {pct(cgz)} |')
+
+    print('\nJe Szenario, beide Wege mit gzip; in Klammern der Unterschied des Caches zu heute:\n')
+    print('| Szenario | alle 15 min: heute / Cache | alle 60 min: heute / Cache |')
+    print('|---|---|---|')
+    for name, users in SCENARIOS:
+        cells = []
+        for interval in (15, 60):
+            lgz, cgz = (sum(price(ical(users, m, interval), free=False).values()) for m in ('lambda+gzip', 'cache+gzip'))
+            cells.append(f'{usd(lgz)} / {usd(cgz)} ({100 * (cgz - lgz) / lgz:+.0f} %)')
+        print(f'| {name} | ' + ' | '.join(cells) + ' |')
 
     print('\n### Schwelle: ab wann Container günstiger wären\n')
     base = 730 * (2 * (0.25 * FARGATE_VCPU_H + 0.5 * FARGATE_GB_H) + ALB_H + ALB_LCU_H)
