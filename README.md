@@ -450,8 +450,8 @@ deshalb die Zahl der Planaufrufe pro Nutzer und Tag und die Kurse pro Plan; das 
 Kostenmodell als Skript statt Pricing Calculator: [`scripts/pricing.py`](scripts/pricing.py) enthält alle Annahmen
 und Listenpreise (AWS Price List API, `eu-central-1`, Stand 08.12.2026) und erzeugt die Tabellen unten. So sind die
 Annahmen versioniert und jede Änderung ist mit einem Aufruf neu gerechnet. Alle Werte in US-Dollar für eine Instanz
-(ein Account, eine Umgebung), Free Tier nur der dauerhafte (nicht die 12-Monats-Angebote). Nutzer zählen als Monthly
-Active Users (MAU); Time to Live (TTL) ist die Zeit, die eine Antwort im Cache gültig bleibt.
+(ein Account, eine Umgebung), Free Tier nur der dauerhafte (nicht die 12-Monats-Angebote). Time to
+Live (TTL) ist die Zeit, die eine Antwort im Cache gültig bleibt.
 
 ### Idle
 
@@ -468,7 +468,7 @@ Load Balancer, dauerhaft laufende Datenbank oder Tasks, WAF, Secrets Manager, Ro
 
 | Annahme | Wert | Begründung |
 |---|---|---|
-| Nutzer = MAU | alle Studierenden | im Semester öffnet fast jeder die App mindestens einmal im Monat |
+| Monatlich aktive Nutzer, Monthly Active Users (MAU) | alle Studierenden | wer die App im Monat mindestens einmal öffnet, zählt einmal; im Semester ist das fast jeder |
 | App-Öffnungen | 60 (3 pro Vorlesungstag, 20 Tage) | morgens, zwischen den Vorlesungen, abends |
 | Kurse pro Plan | 6 | typisches Semester |
 | Abo-Änderungen | 4 | vor allem zum Semesterstart |
