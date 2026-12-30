@@ -42,15 +42,15 @@ Schweregrad: 3 kritisch · 2 mittel · 1 leicht. Wo das Protokoll keinen nennt, 
 
 | Nr. | Befund | Betroffen | Schweregrad | Vorschlag | Issue / PR | Status |
 |---|---|---|---|---|---|---|
-| B1 | Weg zum Homescreen ist unklar, alle suchten zuerst in der App | P1, P2, P3 | 3 | Anleitung für iOS und Android unter „Konto“, dazu ein ausblendbarer Hinweis nach dem Login | #85 | offen |
-| B2 | Beim Herunterscrollen sprang der Plan eine Woche zurück. Wahrscheinliche Ursache: Die Wischgeste in `PlanPage.tsx` wertet nur die waagerechte Bewegung aus, schräges Scrollen zählt als Wischen | P1 | 2 | Nur wischen, wenn die Bewegung klar waagerecht ist | #86 | offen |
-| B3 | „In Kalender öffnen“ funktioniert auf dem Samsung nicht, auf dem iPhone schon | P1 | 2 | Auf Android ausblenden und den Weg über „Link kopieren“ erklären | #87 | offen |
-| B4 | Nächster Termin ist nicht direkt sichtbar, wenn heute keiner ist; Blättern nötig | P1, P2, P3 | 2 | An freien Tagen den nächsten Termin mit Sprung dorthin zeigen | #88 | offen |
-| B5 | Aus der Kurssuche geht nicht hervor, wann ein Kurs stattfindet | P3 | 2 | Kurs antippen zeigt seine Termine | #89 | offen |
-| B6 | Raumänderung fällt weniger auf als ein Ausfall | P2, P3 | 1 | Gelb hinterlegen, Symbol und Text bleiben | #90 | offen |
-| B7 | Bei abgesagten Terminen fehlt der Raum | P1 | 1 | Raum durchgestrichen anzeigen | #91 | offen |
-| B8 | Aktiver Tab in der unteren Leiste ist zu schwach markiert | P1 | 1 | Farbe oder Hintergrund für den aktiven Tab | #92 | offen |
-| B9 | „Neuer Raum“ und Textfeld stehen zu dicht beieinander | P2 | 1 | Abstand vergrößern | #93 | offen |
+| B1 | Weg zum Homescreen ist unklar, alle suchten zuerst in der App | P1, P2, P3 | 3 | Anleitung für iOS und Android unter „Konto“, dazu ein ausblendbarer Hinweis nach dem Login | #85, PR #99 | umgesetzt, Gerätetest offen |
+| B2 | Beim Herunterscrollen sprang der Plan eine Woche zurück. Wahrscheinliche Ursache: Die Wischgeste in `PlanPage.tsx` wertet nur die waagerechte Bewegung aus, schräges Scrollen zählt als Wischen | P1 | 2 | Nur wischen, wenn die Bewegung klar waagerecht ist | #86, PR #99 | umgesetzt, Gerätetest offen |
+| B3 | „In Kalender öffnen“ funktioniert auf dem Samsung nicht, auf dem iPhone schon | P1 | 2 | Auf Android ausblenden und den Weg über „Link kopieren“ erklären | #87, PR #99 | umgesetzt, Gerätetest offen |
+| B4 | Nächster Termin ist nicht direkt sichtbar, wenn heute keiner ist; Blättern nötig | P1, P2, P3 | 2 | An freien Tagen den nächsten Termin mit Sprung dorthin zeigen | #88, PR #99 | umgesetzt, Gerätetest offen |
+| B5 | Aus der Kurssuche geht nicht hervor, wann ein Kurs stattfindet | P3 | 2 | Kurs antippen zeigt seine Termine | #89, PR #99 | umgesetzt, Gerätetest offen |
+| B6 | Raumänderung fällt weniger auf als ein Ausfall | P2, P3 | 1 | Gelb hinterlegen, Symbol und Text bleiben | #90, PR #99 | umgesetzt, Gerätetest offen |
+| B7 | Bei abgesagten Terminen fehlt der Raum | P1 | 1 | Raum durchgestrichen anzeigen | #91, PR #99 | umgesetzt, Gerätetest offen |
+| B8 | Aktiver Tab in der unteren Leiste ist zu schwach markiert | P1 | 1 | Farbe oder Hintergrund für den aktiven Tab | #92, PR #99 | umgesetzt, Gerätetest offen |
+| B9 | „Neuer Raum“ und Textfeld stehen zu dicht beieinander | P2 | 1 | Abstand vergrößern | #93, PR #99 | umgesetzt, Gerätetest offen |
 | B10 | Keine Übersicht aller Termine unabhängig vom Datum, SPLAN hat dafür einen Umschalter | P2 | 1 | Mit B5 zum Teil abgedeckt, sonst später | #94 | offen |
 
 ## Vorschläge aus dem Team
@@ -69,5 +69,5 @@ Schweregrad: 3 kritisch · 2 mittel · 1 leicht. Wo das Protokoll keinen nennt, 
 ## Fazit
 
 Die Kernaufgaben (Plan lesen, Ausfall finden, Kurse abonnieren) haben alle ohne Hilfe gelöst, und Ausfälle fielen
-sofort auf. Die größte Hürde ist der Homescreen (B1). Geändert ist noch nichts; zuerst sind B1 bis B5 dran, die
-leichten Befunde B6 bis B9 lassen sich dabei miterledigen.
+sofort auf. Die größte Hürde ist der Homescreen (B1). B1 bis B9 sind in PR #99
+umgesetzt und noch auf echten Geräten zu prüfen, B10 bleibt offen (#94).
