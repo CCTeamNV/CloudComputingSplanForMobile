@@ -1,11 +1,13 @@
 import { CircleX, MapPinned } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { getLecturerCourses, updateSession, upcomingSessions, type Session } from '@/api/lecturer'
-import { berlinDay, berlinTime, type PublicSession } from '@/api/schedule'
+import { addDays, berlinDay, berlinTime, sessionsOn, weekDays, type PublicSession } from '@/api/schedule'
+import { DateNav } from '@/components/DateNav'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
 const dayTitle = new Intl.DateTimeFormat('de-DE', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
+const dayShort = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'numeric', timeZone: 'UTC' })
 const asDate = (day: string) => new Date(`${day}T12:00:00Z`)
 const keyOf = (s: PublicSession) => `${s.courseId}/${s.id}`
 
@@ -145,6 +147,8 @@ function SessionRow({ s, onSaved }: { s: PublicSession & { note?: string | null 
 export default function LecturerSessions() {
   const [load, setLoad] = useState<Load>({ state: 'loading' })
   const [reload, setReload] = useState(0)
+  const [today] = useState(() => berlinDay(new Date()))
+  const [day, setDay] = useState(today)
   // Saved changes win over the files until the files catch up (stream + cache, about 2 min).
   const [saved, setSaved] = useState<Record<string, Session>>({})
 
@@ -185,20 +189,47 @@ export default function LecturerSessions() {
   }
 
   const sessions = load.sessions.map((s) => saved[keyOf(s)] ?? s)
-  const days = [...new Set(sessions.map((s) => berlinDay(s.start)))]
-  return sessions.length === 0 ? (
-    <p className="text-sm text-muted-foreground">In den nächsten 14 Tagen hast du keine Termine.</p>
-  ) : (
+  const monday = weekDays(day)[0]
+  const week = [0, 1, 2, 3, 4, 5, 6].map((i) => addDays(monday, i)) // block courses also run on weekends
+  const days = week.filter((d) => sessionsOn(sessions, d).length > 0)
+  const next = days.length === 0 && sessions.find((s) => berlinDay(s.start) > week[6])
+  return (
     <div className="space-y-4">
+      <DateNav
+        unit="week"
+        day={day}
+        min={today}
+        isToday={week.includes(today)}
+        onMove={(n) => setDay((d) => (addDays(d, n * 7) < today ? today : addDays(d, n * 7)))}
+        onDay={setDay}
+        onToday={() => setDay(today)}
+        heading={
+          <h4 className="flex-1 text-center text-base font-medium" aria-live="polite">
+            {dayShort.format(asDate(week[0]))} – {dayShort.format(asDate(week[6]))}
+          </h4>
+        }
+      />
+      {days.length === 0 && <p className="text-sm text-muted-foreground">In dieser Woche hast du keine Termine.</p>}
+      {next && (
+        <button
+          type="button"
+          className="block py-2 text-left text-sm text-muted-foreground"
+          onClick={() => setDay(berlinDay(next.start))}
+        >
+          Nächster Termin:{' '}
+          <span className="underline underline-offset-4">
+            {dayTitle.format(asDate(berlinDay(next.start)))}, {berlinTime(next.start)}
+          </span>
+          <span className="block">{next.courseName}</span>
+        </button>
+      )}
       {days.map((d) => (
         <div key={d}>
-          <h4 className="mb-2 text-sm font-medium">{dayTitle.format(asDate(d))}</h4>
+          <h5 className="mb-2 text-sm font-medium">{dayTitle.format(asDate(d))}</h5>
           <ul className="space-y-2">
-            {sessions
-              .filter((s) => berlinDay(s.start) === d)
-              .map((s) => (
-                <SessionRow key={keyOf(s)} s={s} onSaved={(next) => setSaved((m) => ({ ...m, [keyOf(next)]: next }))} />
-              ))}
+            {sessionsOn(sessions, d).map((s) => (
+              <SessionRow key={keyOf(s)} s={s} onSaved={(next) => setSaved((m) => ({ ...m, [keyOf(next)]: next }))} />
+            ))}
           </ul>
         </div>
       ))}

@@ -341,7 +341,8 @@ Die Bilder zeigen die App mit den Seed-Daten und zwei Beispieländerungen.
   Sprung zu einem Datum, Ausfälle und Raumänderungen mit Farbe, Symbol und Text. Kurse findet man über Studiengang und
   Semester oder per Suche über alle Semester. Den iCal-Link kopiert man mit einem Tipp.
 - **Admin-/Dozentenbereich (`/admin`, desktop-optimiert):** Tabellen und Formulare für Kurse, Termine, Rollen;
-  Dozierende sehen nur ihre Kurse.
+  Dozierende sehen nur ihre Kurse und blättern wie im Plan durch die Wochen, um auch langfristig abzusagen oder Räume
+  zu ändern.
 - **Installierbar:** Web-App-Manifest, Icons (auch maskierbar für Android), `apple-touch-icon` für iOS; ein ausblendbarer
   Hinweis erklärt den Weg zum Homescreen.
 - **Offline (#35):** Ein Service Worker (`vite-plugin-pwa`) hält die App selbst vor; der zuletzt geladene Plan liegt im
