@@ -2,7 +2,8 @@ import { beforeEach, expect, test, vi } from 'vitest'
 
 const apiFetch = vi.fn()
 // format of Terraform's public_key_pem
-const pem = "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEh6zKRJyp9nD2U/8DnD1ou+EcHWuS\nNnTzsJVLZPJctAyjXFqTdNM/ALTtR2Po4c04yZDqO0Mcl6rk18mBOT/+BA==\n-----END PUBLIC KEY-----\n"
+const pem =
+  '-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEh6zKRJyp9nD2U/8DnD1ou+EcHWuS\nNnTzsJVLZPJctAyjXFqTdNM/ALTtR2Po4c04yZDqO0Mcl6rk18mBOT/+BA==\n-----END PUBLIC KEY-----\n'
 vi.mock('./client', () => ({
   apiFetch: (path: string, init: RequestInit) => apiFetch(path, init),
   appConfig: () => ({ pushPublicKey: pem }),

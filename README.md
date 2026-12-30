@@ -321,9 +321,9 @@ PWA mit React, Vite, Tailwind und shadcn/ui ([ADR 0009](docs/decisions/0009-reac
 |---|---|---|---|
 | <img src="docs/screenshots/plan-day.png" width="200" alt="Tagesansicht: laufender Termin, Raumänderung gelb, Ausfall rot"> | <img src="docs/screenshots/plan-day-dark.png" width="200" alt="Dieselbe Tagesansicht im Dark Mode"> | <img src="docs/screenshots/plan-week.png" width="200" alt="Wochenansicht mit Terminen je Tag"> | <img src="docs/screenshots/plan-overview.png" width="200" alt="Übersicht: alle Termine nach Wochentag, ohne Datum"> |
 
-| Kurse suchen und abonnieren | Darstellung und Kalender-Abo | Dozent: Raum ändern |
+| Kurse suchen und abonnieren | Konto: Benachrichtigung und Kalender-Abo | Dozent: Raum ändern |
 |---|---|---|
-| <img src="docs/screenshots/course-search.png" width="250" alt="Kurssuche über alle Semester mit Abo-Knöpfen"> | <img src="docs/screenshots/account-ical.png" width="250" alt="Konto mit Darstellung und Kalender-Link"> | <img src="docs/screenshots/lecturer.png" width="250" alt="Dozentenansicht mit Eingabefeld für den neuen Raum"> |
+| <img src="docs/screenshots/course-search.png" width="250" alt="Kurssuche über alle Semester mit Abo-Knöpfen"> | <img src="docs/screenshots/account-ical.png" width="250" alt="Konto mit Darstellung, Benachrichtigungen und Kalender-Link"> | <img src="docs/screenshots/lecturer.png" width="250" alt="Dozentenansicht mit Eingabefeld für den neuen Raum"> |
 
 **Admin-Bereich (Desktop):**
 
@@ -344,6 +344,9 @@ Die Bilder zeigen die App mit den Seed-Daten und zwei Beispieländerungen.
 - **Offline (#35):** Ein Service Worker (`vite-plugin-pwa`) hält die App selbst vor; der zuletzt geladene Plan liegt im
   Gerät und erscheint ohne Netz mit dem Hinweis „Nicht aktuell: Stand von …“. Die Katalog-Dateien cacht der Service
   Worker bewusst nicht (stündlich wechselnde Signatur). Beim Abmelden wird der gespeicherte Plan gelöscht.
+- **Benachrichtigung bei Ausfall (#36):** Unter „Konto“ einschaltbar, je Gerät; erst dieser Tipp fragt nach der
+  Berechtigung. Antippen der Nachricht öffnet den Plan am betroffenen Tag. Auf dem iPhone nur in der installierten App
+  ([ADR 0014](docs/decisions/0014-cancellation-notifications.md)).
 - **Farben:** HHN-Blau als Hauptfarbe. Dark Mode folgt dem System oder ist unter „Konto“ fest einstellbar, auch für native
   Elemente (`color-scheme`).
 - **Barrierefreiheit:** shadcn/ui basiert auf Radix (Tastaturbedienung, Accessible Rich Internet Applications), sichtbarer Tastaturfokus, Tabellen mit `caption` und Spaltenköpfen,
