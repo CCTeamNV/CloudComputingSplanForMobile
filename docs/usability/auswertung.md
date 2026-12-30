@@ -25,7 +25,8 @@ iPhone 16 und iPhone 17 Pro (iOS 27.2.1, Safari)
 Ohne Hilfe gelöst: 26 von 27 Aufgaben. Die optionalen Dozenten-Aufgaben (Termin absagen, Absage zurücknehmen, Raum
 ändern) haben alle gelöst, denen sie gestellt wurden.
 
-Im Protokoll P3 sind die Beschriftungen von A4 und A5 vertauscht; hier zählt die beschriebene Beobachtung.
+Im Protokoll P3 waren die Beschriftungen von A4 und A5 vertauscht; sie sind nach der beschriebenen Beobachtung
+korrigiert.
 
 ## SUS
 
