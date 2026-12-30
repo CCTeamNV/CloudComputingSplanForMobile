@@ -131,7 +131,8 @@ const testUsers: string[] = []
 for (let i = 1; i <= userCount; i++) testUsers.push(await ensureUser(testUserEmail(i)))
 
 // --- Catalog ---
-const now = new Date().toISOString()
+// Older than the 48 h of the app's "recently changed" hint, otherwise a fresh plan is marked completely.
+const seededAt = new Date(Date.now() - 3 * 86_400_000).toISOString()
 const lecturerName = (key: string): string | undefined => staff.find((s) => s.key === key)?.name
 
 await putAll(programs.map((p) => ({ ...keys.program(p.id), name: p.name, semesters: p.semesters })))
@@ -159,7 +160,7 @@ await putAll(
     kind: s.kind,
     courseName: courseName[s.courseId],
     cancelled: false,
-    updatedAt: now,
+    updatedAt: seededAt,
   })),
 )
 

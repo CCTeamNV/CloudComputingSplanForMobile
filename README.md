@@ -482,8 +482,8 @@ Load Balancer, dauerhaft laufende Datenbank oder Tasks, WAF, Secrets Manager, Ro
 | Szenario | Nutzer (MAU) | API-Requests | Kosten/Monat | ohne Cognito | Kosten/User/Monat |
 |---|---|---|---|---|---|
 | 1 Hochschule (HHN) | 8.000 | 2.240.000 | 11,28 $ | 11,28 $ | 0,14 ct |
-| 10 Hochschulen | 100.000 | 28.000.000 | 1.515,01 $ | 165,01 $ | 1,52 ct |
-| Alle deutschen Hochschulen | 2.900.000 | 812.000.000 | 48.786,50 $ | 5.436,50 $ | 1,68 ct |
+| 10 Hochschulen | 100.000 | 28.000.000 | 1.478,60 $ | 128,60 $ | 1,48 ct |
+| Alle deutschen Hochschulen | 2.900.000 | 812.000.000 | 47.661,26 $ | 4.311,26 $ | 1,64 ct |
 
 ### Aufschlüsselung nach Dienst (Kosten/Monat, mit Free Tier)
 
@@ -493,7 +493,7 @@ Load Balancer, dauerhaft laufende Datenbank oder Tasks, WAF, Secrets Manager, Ro
 | Lambda | 0,25 $ | 11,79 $ | 496,98 $ |
 | DynamoDB | 2,13 $ | 26,63 $ | 772,17 $ |
 | CloudFront | 0,00 $ | 31,20 $ | 1.240,80 $ |
-| Datentransfer ab API | 0,00 $ | 36,40 $ | 1.286,24 $ |
+| Datentransfer ab API | 0,00 $ | 0,00 $ | 161,00 $ |
 | Cognito (Essentials) | 0,00 $ | 1.350,00 $ | 43.350,00 $ |
 | CloudWatch Logs | 0,00 $ | 12,73 $ | 457,25 $ |
 | X-Ray | 6,22 $ | 12,66 $ | 208,66 $ |
@@ -516,15 +516,23 @@ Nur der Planabruf (alle App-Öffnungen eines Monats). Listenpreis ohne Free Tier
 | 10 Hochschulen | 70,26 $ (+30 %) | 54,00 $ | 40,31 $ (-25 %) | 50,01 $ / 38,15 $ / 18,81 $ |
 | Alle deutschen Hochschulen | 1.865,13 $ (+34 %) | 1.393,68 $ | 996,52 $ (-28 %) | 1.763,95 $ / 1.375,49 $ / 879,30 $ |
 
-### iCal: Lambda (heute) vs. CloudFront-Cache (TTL 60 min), 10 Hochschulen
+### iCal: Lambda (heute) vs. CloudFront-Cache (TTL 60 min)
 
-Nur die iCal-Abrufe, 30% der Nutzer mit Abo, Listenpreis ohne Free Tier.
+Nur die iCal-Abrufe, 30 % der Nutzer mit Abo, Listenpreis ohne Free Tier. 10 Hochschulen, je Abruf-Intervall:
 
-| Abruf-Intervall | Abrufe/Monat | Lambda (heute) | Lambda + gzip | Cache | Cache + gzip |
+| Abruf-Intervall | Abrufe/Monat | Lambda ohne gzip (bis #78) | Lambda + gzip (heute) | Cache | Cache + gzip |
 |---|---|---|---|---|---|
 | 15 min | 86.400.000 | 510,43 $ | 352,27 $ (-31 %) | 359,02 $ (-30 %) | 209,65 $ (-59 %) |
 | 60 min | 21.600.000 | 132,22 $ | 92,68 $ (-30 %) | 155,68 $ (+18 %) | 118,34 $ (-11 %) |
 | 480 min | 2.700.000 | 21,91 $ | 16,97 $ (-23 %) | 24,85 $ (+13 %) | 20,18 $ (-8 %) |
+
+Je Szenario, beide Wege mit gzip; in Klammern der Unterschied des Caches zu heute:
+
+| Szenario | alle 15 min: heute / Cache | alle 60 min: heute / Cache |
+|---|---|---|
+| 1 Hochschule (HHN) | 33,84 $ / 22,44 $ (-34 %) | 13,08 $ / 15,13 $ (+16 %) |
+| 10 Hochschulen | 352,27 $ / 209,65 $ (-40 %) | 92,68 $ / 118,34 $ (+28 %) |
+| Alle deutschen Hochschulen | 10.043,35 $ / 5.907,41 $ (-41 %) | 2.515,45 $ / 3.259,43 $ (+30 %) |
 
 ### Schwelle: ab wann Container günstiger wären
 
@@ -532,7 +540,7 @@ Mindestbetrieb mit Containern (2 Fargate-Tasks à 0,25 vCPU/0,5 GB, 1 Applicatio
 
 ### Was daraus folgt
 
-- **Cognito ist ab 10 Hochschulen fast die ganze Rechnung** (je rund 89 %): Essentials kostet 0,015 $ pro MAU nach
+- **Cognito ist ab 10 Hochschulen fast die ganze Rechnung** (je rund 91 %): Essentials kostet 0,015 $ pro MAU nach
   10.000 freien. Die Stufe Lite kostet 63–75 % weniger, bietet aber nur die klassische Hosted UI statt Managed Login.
   Für eine Hochschule (8.000 MAU) ist Cognito kostenlos.
 - **Bei einer Hochschule ist X-Ray der größte Posten** (6 von 11 $): Lambda zeichnet fest 1 Request pro Sekunde plus
@@ -545,12 +553,13 @@ Mindestbetrieb mit Containern (2 Fargate-Tasks à 0,25 vCPU/0,5 GB, 1 Applicatio
   wäre der statische Weg auch 18–28 % günstiger als Lambda; das wäre die nächste Optimierung.
 - **iCal: gzip in der Lambda spart 23–31 %** ohne neue Infrastruktur (umgesetzt in #78), weil die Datenübertragung dominiert und API
   Gateway nicht komprimiert. Ein CloudFront-Cache lohnt sich erst, wenn Kalender-Apps öfter abfragen, als die TTL lang
-  ist (bei 15 min: −59 % mit gzip); bei stündlichem Abruf trifft der Cache nie und kostet extra.
+  ist: bei 15 min je nach Größe 34–41 % günstiger als heute, bei stündlichem Abruf 16–30 % teurer, weil der Cache nie
+  trifft.
 - **Container statt Lambda:** Der Gleichstand liegt bei rund 27 Mio. API-Requests im Monat, also etwa bei 10
   Hochschulen. Container müssten aber für die Spitze zum Semesterstart ausgelegt sein (Lasttest: ~700 req/s für die
   API), nicht für den Mittelwert von 11 req/s; damit bleibt Lambda bis deutlich darüber günstiger und braucht keinen
   Betrieb.
-- **Kosten pro Nutzer:** 0,14 ct im Monat bei einer Hochschule, 1,5–1,7 ct darüber, davon über 1 ct Cognito.
+- **Kosten pro Nutzer:** 0,14 ct im Monat bei einer Hochschule, 1,5–1,6 ct darüber, davon über 1 ct Cognito.
 
 Kosten des Lasttests: siehe [Scalability & Load Testing](#scalability--load-testing) (≈ 7,30 $ Listenpreis, ≈ 1,20 $
 außerhalb des Free Tiers).
