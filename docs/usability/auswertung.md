@@ -51,7 +51,7 @@ Schweregrad: 3 kritisch · 2 mittel · 1 leicht. Wo das Protokoll keinen nennt, 
 | B7 | Bei abgesagten Terminen fehlt der Raum | P1 | 1 | Raum durchgestrichen anzeigen | #91, PR #99 | umgesetzt, im Browser geprüft |
 | B8 | Aktiver Tab in der unteren Leiste ist zu schwach markiert | P1 | 1 | Farbe oder Hintergrund für den aktiven Tab | #92, PR #99 | umgesetzt, im Browser geprüft |
 | B9 | „Neuer Raum“ und Textfeld stehen zu dicht beieinander | P2 | 1 | Abstand vergrößern | #93, PR #99 | umgesetzt, im Browser geprüft |
-| B10 | Keine Übersicht aller Termine unabhängig vom Datum, SPLAN hat dafür einen Umschalter | P2 | 1 | Mit B5 zum Teil abgedeckt, sonst später | #94 | offen |
+| B10 | Keine Übersicht aller Termine unabhängig vom Datum, SPLAN hat dafür einen Umschalter | P2 | 1 | Dritte Ansicht „Übersicht“ neben Tag und Woche: Termine nach Wochentag, seltene als Einzeltermine | #94 | umgesetzt, im Browser geprüft |
 
 ## Vorschläge aus dem Team
 
@@ -71,4 +71,4 @@ Schweregrad: 3 kritisch · 2 mittel · 1 leicht. Wo das Protokoll keinen nennt, 
 Die Kernaufgaben (Plan lesen, Ausfall finden, Kurse abonnieren) haben alle ohne Hilfe gelöst, und Ausfälle fielen
 sofort auf. Die größte Hürde ist der Homescreen (B1). B1 bis B9 sind in PR #99
 umgesetzt, B1 bis B5 danach auf iPhone und Android geprüft. Dabei fiel auf, dass der Hinweis auf den nächsten Termin (B4)
-wie ein Termin von heute wirkte; das behebt PR #100. B10 bleibt offen (#94).
+wie ein Termin von heute wirkte; das behebt PR #100. B10 kam danach als Ansicht „Übersicht“ dazu (#94).

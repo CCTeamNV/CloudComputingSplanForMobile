@@ -10,6 +10,7 @@ import {
   KIND,
   loadSchedule,
   nextAfter,
+  overview,
   recentlyChanged,
   sessionsOn,
   weekDays,
@@ -34,6 +35,9 @@ const savedFormat = new Intl.DateTimeFormat('de-DE', {
   timeStyle: 'short',
   timeZone: 'Europe/Berlin',
 })
+
+const WEEKDAYS = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag']
+const VIEWS = { day: 'Tag', week: 'Woche', all: 'Übersicht' }
 
 type Load = { state: 'loading' } | { state: 'error' } | { state: 'ok'; sessions: PublicSession[]; savedAt?: string }
 
@@ -99,13 +103,67 @@ function SessionCard({
   )
 }
 
+/** The timetable without dates (#94); a tap opens the day of the next session. */
+function Overview({ sessions, now, onOpen }: { sessions: PublicSession[]; now: Date; onOpen: (day: string) => void }) {
+  const { weekly, single } = overview(sessions, now)
+  const row = (s: PublicSession, when: string, extra: string) => (
+    <li key={`${s.courseId}/${s.id}`}>
+      <button
+        type="button"
+        className="block w-full rounded-lg border p-2 text-left"
+        onClick={() => onOpen(berlinDay(s.start))}
+      >
+        <span className="block text-sm text-muted-foreground">{when}</span>
+        <span className={cn('block font-medium', s.cancelled && 'line-through')}>{s.courseName}</span>
+        <span className="block text-sm">
+          {s.cancelled && <span className="font-medium text-destructive">Fällt aus · </span>}
+          {KIND[s.kind] ?? s.kind} · {extra}
+        </span>
+      </button>
+    </li>
+  )
+  const time = (s: PublicSession) => `${berlinTime(s.start)} – ${berlinTime(s.end)}`
+  if (!weekly.length && !single.length) return <p className="text-sm text-muted-foreground">Keine Termine mehr.</p>
+  return (
+    <div className="space-y-4">
+      {WEEKDAYS.map((name, weekday) => {
+        const slots = weekly.filter((w) => w.weekday === weekday)
+        return (
+          slots.length > 0 && (
+            <div key={name}>
+              <h3 className="mb-2 text-sm font-medium">{name}</h3>
+              <ul className="space-y-2">
+                {slots.map(({ next, count }) =>
+                  row(
+                    next,
+                    time(next),
+                    `Raum ${next.originalRoom ?? next.room} · noch ${count} ${count === 1 ? 'Termin' : 'Termine'}`,
+                  ),
+                )}
+              </ul>
+            </div>
+          )
+        )
+      })}
+      {single.length > 0 && (
+        <div>
+          <h3 className="mb-2 text-sm font-medium">Einzeltermine</h3>
+          <ul className="space-y-2">
+            {single.map((s) => row(s, `${dayTitle.format(asDate(berlinDay(s.start)))}, ${time(s)}`, `Raum ${s.room}`))}
+          </ul>
+        </div>
+      )}
+    </div>
+  )
+}
+
 export default function PlanPage() {
   const [load, setLoad] = useState<Load>({ state: 'loading' })
   const [reload, setReload] = useState(0)
   const [now] = useState(() => new Date())
   const today = berlinDay(now)
   const [day, setDay] = useState(today)
-  const [view, setView] = useState<'day' | 'week'>('day')
+  const [view, setView] = useState<keyof typeof VIEWS>('day')
   const touch = useRef<{ x: number; y: number } | null>(null)
 
   useEffect(() => {
@@ -119,8 +177,8 @@ export default function PlanPage() {
   }, [reload])
 
   const step = view === 'day' ? 1 : 7
-  const move = (n: number) => setDay((d) => addDays(d, n * step))
-  const days = view === 'day' ? [day] : weekDays(day)
+  const move = (n: number) => view !== 'all' && setDay((d) => addDays(d, n * step))
+  const days = view === 'week' ? weekDays(day) : [day]
   const sessions = load.state === 'ok' ? load.sessions : []
   const highlight = currentOrNext(sessions, now)
   // Nothing (left) in the visible days: offer the next session (#88). A week ends on Sunday, shown or not.
@@ -146,19 +204,23 @@ export default function PlanPage() {
         <Button
           size="icon"
           variant="ghost"
+          className={cn(view === 'all' && 'invisible')}
           aria-label={view === 'day' ? 'Vorheriger Tag' : 'Vorherige Woche'}
           onClick={() => move(-1)}
         >
           <ChevronLeft aria-hidden />
         </Button>
         <h2 id="plan-heading" className="flex-1 text-center text-base font-medium" aria-live="polite">
-          {view === 'day'
-            ? dayTitle.format(asDate(day))
-            : `${dayShort.format(asDate(days[0]))} – ${dayShort.format(asDate(days[4]))}`}
+          {view === 'all'
+            ? 'Alle Termine'
+            : view === 'day'
+              ? dayTitle.format(asDate(day))
+              : `${dayShort.format(asDate(days[0]))} – ${dayShort.format(asDate(days[4]))}`}
         </h2>
         <Button
           size="icon"
           variant="ghost"
+          className={cn(view === 'all' && 'invisible')}
           aria-label={view === 'day' ? 'Nächster Tag' : 'Nächste Woche'}
           onClick={() => move(1)}
         >
@@ -167,7 +229,7 @@ export default function PlanPage() {
       </div>
 
       <div className="flex items-center justify-between gap-2">
-        <div className="flex gap-2">
+        <div className={cn('flex gap-2', view === 'all' && 'invisible')}>
           <Button size="sm" variant="outline" disabled={days.includes(today)} onClick={() => setDay(today)}>
             Heute
           </Button>
@@ -192,7 +254,7 @@ export default function PlanPage() {
           </span>
         </div>
         <div role="group" aria-label="Ansicht" className="flex rounded-lg border p-0.5">
-          {(['day', 'week'] as const).map((v) => (
+          {(Object.keys(VIEWS) as (keyof typeof VIEWS)[]).map((v) => (
             <Button
               key={v}
               size="sm"
@@ -200,7 +262,7 @@ export default function PlanPage() {
               aria-pressed={view === v}
               onClick={() => setView(v)}
             >
-              {v === 'day' ? 'Tag' : 'Woche'}
+              {VIEWS[v]}
             </Button>
           ))}
         </div>
@@ -245,6 +307,15 @@ export default function PlanPage() {
             Kurse suchen
           </Link>
         </p>
+      ) : view === 'all' ? (
+        <Overview
+          sessions={sessions}
+          now={now}
+          onOpen={(d) => {
+            setDay(d)
+            setView('day')
+          }}
+        />
       ) : (
         <div className={cn(view === 'week' && 'space-y-4')}>
           {days.map((d) => {

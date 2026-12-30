@@ -306,9 +306,9 @@ lässt den Publisher scheitern; die Mail kommt nach spätestens etwa 5–10 min,
 
 PWA mit React, Vite, Tailwind und shadcn/ui ([ADR 0009](docs/decisions/0009-react-pwa-shadcn.md)).
 
-| Tagesansicht | Dark Mode | Wochenansicht |
-|---|---|---|
-| <img src="docs/screenshots/plan-day.png" width="250" alt="Tagesansicht: laufender Termin, Raumänderung gelb, Ausfall rot"> | <img src="docs/screenshots/plan-day-dark.png" width="250" alt="Dieselbe Tagesansicht im Dark Mode"> | <img src="docs/screenshots/plan-week.png" width="250" alt="Wochenansicht mit Terminen je Tag"> |
+| Tagesansicht | Dark Mode | Wochenansicht | Übersicht |
+|---|---|---|---|
+| <img src="docs/screenshots/plan-day.png" width="200" alt="Tagesansicht: laufender Termin, Raumänderung gelb, Ausfall rot"> | <img src="docs/screenshots/plan-day-dark.png" width="200" alt="Dieselbe Tagesansicht im Dark Mode"> | <img src="docs/screenshots/plan-week.png" width="200" alt="Wochenansicht mit Terminen je Tag"> | <img src="docs/screenshots/plan-overview.png" width="200" alt="Übersicht: alle Termine nach Wochentag, ohne Datum"> |
 
 | Kurse suchen und abonnieren | Darstellung und Kalender-Abo | Dozent: Raum ändern |
 |---|---|---|
@@ -323,6 +323,7 @@ Die Bilder zeigen die App mit den Seed-Daten und zwei Beispieländerungen.
 ### Entscheidungen
 
 - **Studierenden-App (mobile-first):** Tagesansicht als Standard, Wischen zwischen Tagen, Wochenansicht,
+  Übersicht aller Termine nach Wochentag,
   Sprung zu einem Datum, Ausfälle und Raumänderungen mit Farbe, Symbol und Text. Kurse findet man über Studiengang und
   Semester oder per Suche über alle Semester. Den iCal-Link kopiert man mit einem Tipp.
 - **Admin-/Dozentenbereich (`/admin`, desktop-optimiert):** Tabellen und Formulare für Kurse, Termine, Rollen;
