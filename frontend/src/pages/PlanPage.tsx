@@ -236,7 +236,11 @@ export default function PlanPage() {
                   </h3>
                 )}
                 {list.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">
+                  <p
+                    className={
+                      view === 'week' ? 'text-sm text-muted-foreground' : 'pt-4 text-center text-lg font-medium'
+                    }
+                  >
                     {view === 'week'
                       ? 'Keine Termine'
                       : d === today
@@ -261,17 +265,18 @@ export default function PlanPage() {
               </div>
             )
           })}
+          {/* Plain text, not a card: it must not look like a session of the visible day. */}
           {next && (
             <button
               type="button"
-              className="mt-4 block w-full rounded-lg border p-3 text-left"
+              className="mt-2 block w-full py-2 text-center text-sm text-muted-foreground"
               onClick={() => setDay(berlinDay(next.start))}
             >
-              <span className="block text-sm text-muted-foreground">Nächster Termin</span>
-              <span className="block font-medium">{next.courseName}</span>
-              <span className="block text-sm">
-                {dayTitle.format(asDate(berlinDay(next.start)))}, {berlinTime(next.start)} · Raum {next.room}
+              Nächster Termin:{' '}
+              <span className="underline underline-offset-4">
+                {dayTitle.format(asDate(berlinDay(next.start)))}, {berlinTime(next.start)}
               </span>
+              <span className="block">{next.courseName}</span>
             </button>
           )}
         </div>
