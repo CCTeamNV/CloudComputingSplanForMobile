@@ -1,18 +1,20 @@
 # SPLAN for Mobile
 
-Stundenplan-App für die Hochschule Heilbronn, ähnlich SPLAN, aber mobile-first: persönlicher Stundenplan,
-sichtbare Ausfälle und Raumänderungen, iCal-Abo. Semesterprojekt Cloud Computing, Abgabe 18.01.2027.
+Stundenplan-App für die Hochschule Heilbronn (HHN), ähnlich SPLAN, aber mobile-first: persönlicher Stundenplan,
+sichtbare Ausfälle und Raumänderungen, Kalender-Abo im iCalendar-Format (iCal). Semesterprojekt Cloud Computing, Abgabe 18.01.2027.
 
 - Aufgabenstellung: [`docs/assignment.md`](docs/assignment.md)
-- Architekturentscheidungen: [`docs/decisions/`](docs/decisions/)
+- Architekturentscheidungen, Architecture Decision Records (ADR): [`docs/decisions/`](docs/decisions/)
 - Roadmap: [`docs/roadmap.md`](docs/roadmap.md)
 
 ## Setup
 
-Bringt die ganze App mit einem Befehl in einen eigenen AWS-Account (Region `eu-central-1`).
+Bringt die ganze App mit einem Befehl in einen eigenen Account bei Amazon Web Services (AWS, Region `eu-central-1`).
 
-**Voraussetzungen:** Node.js ≥ 22, Terraform ≥ 1.10, AWS CLI v2, curl und eine Bash (macOS, Linux, unter Windows WSL).
-Der angemeldete AWS-User braucht Admin-Rechte, weil Terraform IAM-Rollen anlegt.
+**Voraussetzungen:** Node.js ≥ 22, Terraform ≥ 1.10, AWS Command Line Interface (CLI) v2, curl
+und eine Bash (macOS, Linux, unter Windows das Windows Subsystem for Linux).
+Der angemeldete AWS-User braucht Admin-Rechte, weil Terraform Rollen im Identity and
+Access Management (IAM) anlegt.
 
 ```bash
 git clone https://github.com/CCTeamNV/CloudComputingSplanForMobile.git && cd CloudComputingSplanForMobile
@@ -26,9 +28,9 @@ Terminal. Der Befehl lässt sich gefahrlos wiederholen, etwa für ein Update ode
 
 | Schritt | Was passiert |
 |---|---|
-| Bootstrap (nur beim ersten Mal) | State-Bucket, Budget-Alarm, SNS-Topic; **keine** CI-Rollen, unser GitHub-Repo bekommt also keinen Zugriff auf den Account |
+| Bootstrap (nur beim ersten Mal) | State-Bucket, Budget-Alarm, Topic im Simple Notification Service (SNS); **keine** Rollen für Continuous Integration (CI), unser GitHub-Repo bekommt also keinen Zugriff auf den Account |
 | Infrastruktur | `terraform apply` in `infra/envs/<env>` |
-| Frontend | Build und Upload in den S3-Bucket |
+| Frontend | Build und Upload in einen Bucket im Simple Storage Service (S3) |
 | Demo-Daten | Kurse, Termine und User per Seed-Skript |
 
 **Anmelden** mit dem Demo-Passwort: `admin@loadtest.example.com` (Admin), `dozent.beispiel@loadtest.example.com`
@@ -45,24 +47,27 @@ der E-Mail-Adresse, der Wert ist dabei egal). prod hat einen Löschschutz, siehe
 
 | Problem mit SPLAN | Unsere Lösung |
 |---|---|
-| Tabellenansicht auf dem Smartphone kaum nutzbar | Mobile-first Tages- und Wochenansicht als PWA |
+| Tabellenansicht auf dem Smartphone kaum nutzbar | Mobile-first Tages- und Wochenansicht als Progressive Web App (PWA) |
 | Studiengang/Semester muss jedes Mal neu gefiltert werden | Kurse einmal abonnieren → persönlicher Plan nach Login |
 | Ausfälle und Raumänderungen fallen nicht auf | Markierung direkt im Plan; Dozierende pflegen ihre Termine selbst |
 
 **Zielgruppen und Rollen:** Studierende (Plan lesen, Kurse abonnieren), Dozierende (eigene Termine absagen,
 Raum ändern), Admins (Kurse, Termine, Räume, Rollen pflegen).
 
-**MVP:** alles oben, dazu ein persönlicher iCal-Abo-Link für Google/Apple/Outlook (ein Kalender-Abo bietet auch SPLAN).
+**Minimum Viable Product (MVP):** alles oben, dazu ein persönlicher iCal-Abo-Link für Google/Apple/Outlook (ein Kalender-Abo bietet auch SPLAN).
 **Nice-to-have:** Push-/E-Mail-Benachrichtigungen, Offline-Cache.
 
 ### Cloud-Provider
 
-AWS in `eu-central-1` (Frankfurt), siehe [ADR 0001](docs/decisions/0001-aws-eu-central-1.md): Daten bleiben in der EU,
+AWS in `eu-central-1` (Frankfurt), siehe [ADR 0001](docs/decisions/0001-aws-eu-central-1.md): Daten bleiben in der Europäischen Union,
 breitestes Serverless-Angebot mit echtem Scale-to-Zero (Lambda, DynamoDB on-demand, Cognito), großzügiges Free Tier.
 Zwei Free-Plan-Accounts (je Teammitglied einer), jeder betreibt eine eigene dev- und prod-Instanz
 ([ADR 0012](docs/decisions/0012-two-accounts-human-access.md)).
 
 ### Übersicht
+
+λ steht für eine Lambda-Funktion. Abkürzungen im Bild: Application Programming Interface (API), JSON Web Token (JWT),
+Origin Access Control (OAC), Systems Manager (SSM), Elastic Container Service (ECS), Elastic Container Registry (ECR).
 
 ```mermaid
 flowchart LR
@@ -85,10 +90,12 @@ flowchart LR
         LL["λ lecturer"]
         LA["λ admin"]
         LI["λ ical"]
+        LH["λ health"]
     end
 
     DDB[("DynamoDB<br/>on-demand, Single Table")]
     LC["λ catalog<br/>schreibt JSON-Dateien"]
+    SSM["SSM Parameter Store<br/>Signaturschlüssel"]
 
     subgraph Observability
         CW["CloudWatch<br/>Logs, Metriken, Dashboard"]
@@ -106,7 +113,8 @@ flowchart LR
     COG -.-> PRE
     U -- "HTTPS + JWT" --> APIGW
     CAL -- "/ical/token" --> APIGW
-    APIGW --> LS & LL & LA & LI
+    APIGW --> LS & LL & LA & LI & LH
+    LS -. "signiert URLs" .-> SSM
     LS & LL & LA & LI --> DDB
     DDB -. "Stream" .-> LC
     LC -- "bei Änderung" --> S3F
@@ -114,7 +122,7 @@ flowchart LR
     APIGW & LC & LS & LL & LA & LI -.-> CW
     LC & LS & LL & LA & LI -.-> XR
     CW -.-> SNS
-    ECR -.-> ECS -- "Last" --> APIGW
+    ECR -.-> ECS -- "Last" --> APIGW & CF
 ```
 
 ### Container vs. Managed Services
@@ -122,8 +130,8 @@ flowchart LR
 | Komponente | Wahl | Begründung |
 |---|---|---|
 | API | Lambda + API Gateway | Sporadische, stark schwankende Last (morgens Spitzen, nachts nichts) → Scale-to-Zero, 0 € im Idle |
-| Datenbank | DynamoDB on-demand | Einfache Zugriffsmuster, kein VPC nötig (→ kein NAT Gateway), skaliert ohne Konfiguration |
-| Frontend | S3 + CloudFront | Statische SPA, Cent-Beträge |
+| Datenbank | DynamoDB on-demand | Einfache Zugriffsmuster, kein eigenes Netz (Virtual Private Cloud, VPC) nötig, also auch kein Gateway für Network Address Translation (NAT), skaliert ohne Konfiguration |
+| Frontend | S3 + CloudFront | Statische Single-Page-App, Cent-Beträge |
 | Auth | Cognito | Managed Identity Provider, kein eigener Passwort-Code |
 | Lastgenerator | **ECS Fargate (Container)** | Lang laufende, CPU-lastige Batch-Arbeit, horizontal auf N Tasks verteilbar, läuft nur während eines Tests |
 
@@ -132,14 +140,14 @@ Details: [ADR 0002](docs/decisions/0002-serverless-core-fargate-loadgen.md).
 ### Datenmodell
 
 Single-Table-Design in DynamoDB ([ADR 0003](docs/decisions/0003-dynamodb-single-table.md)): Studiengänge, Kurse,
-Termine (abgesagt bzw. Raum geändert als eigene Felder), Abos, iCal-Tokens. API-Vertrag: [`docs/api.yaml`](docs/api.yaml). Gepflegt über die Admin-UI, Startdaten per
-Seed-Skript (realistischer Studiengang SEB, keine echten Personendaten).
-
-- TODO: Architektur nach jedem Meilenstein aktualisieren
+Termine (abgesagt bzw. Raum geändert als eigene Felder), Abos, iCal-Tokens. API-Vertrag: [`docs/api.yaml`](docs/api.yaml). Gepflegt
+über den Admin-Bereich, Startdaten per Seed-Skript: Kurse und Dozierende (Nachname abgekürzt) des Studiengangs Software
+Engineering aus dem öffentlichen Modulhandbuch, erzeugte Zeiten und Räume, Testkonten ohne echte Postfächer.
 
 ## Infrastructure as Code
 
 Terraform (>= 1.10) verwaltet die gesamte Infrastruktur ([ADR 0004](docs/decisions/0004-terraform-s3-native-locking-bootstrap.md)).
+GitHub Actions meldet sich dafür per OpenID Connect (OIDC) bei AWS an.
 
 ```
 infra/
@@ -155,11 +163,11 @@ infra/
 **Teardown:** `terraform destroy` in `envs/<env>`, zuletzt optional in `bootstrap/`. Buckets und ECR sind mit
 `force_destroy`/`force_delete` konfiguriert, damit kein manueller Schritt nötig ist.
 
-**CI/CD** mit GitHub Actions und OIDC, ohne langlebige Access Keys ([ADR 0005](docs/decisions/0005-github-actions-oidc.md)):
+**CI und Continuous Deployment (CD)** mit GitHub Actions und OIDC, ohne langlebige Access Keys ([ADR 0005](docs/decisions/0005-github-actions-oidc.md)):
 
 | Ereignis | Aktion |
 |---|---|
-| Pull Request | Typecheck, Tests, `terraform plan` in der Job-Zusammenfassung |
+| Pull Request (PR) | Typecheck, Tests, `terraform plan` in der Job-Zusammenfassung |
 | Merge auf `main` | `terraform apply` dev + Frontend-Deploy, in beiden Accounts |
 | Tag `v*` | `terraform apply` prod nach manueller Freigabe, in beiden Accounts |
 
@@ -199,7 +207,7 @@ Cognito User Pool ([ADR 0006](docs/decisions/0006-cognito-groups-authorization.m
 
 ### Zugriff auf die AWS-Accounts
 
-- Pro Account ein IAM-User mit Konsolen-Passwort und MFA (Gruppe `admins`); CLI über `aws login` mit kurzlebigen
+- Pro Account ein IAM-User mit Konsolen-Passwort und Multi-Faktor-Authentifizierung (Gruppe `admins`); CLI über `aws login` mit kurzlebigen
   Credentials. Keine Access Keys, Root-Keys gelöscht.
 - Kein IAM Identity Center: Es setzt eine AWS Organization voraus, die den Free Plan beenden würde
   ([ADR 0012](docs/decisions/0012-two-accounts-human-access.md)).
@@ -210,11 +218,11 @@ Cognito User Pool ([ADR 0006](docs/decisions/0006-cognito-groups-authorization.m
 - CI-Rolle per OIDC, auf Repo und Branch/Environment eingeschränkt.
 - Kein Vertrauen aufgrund des Netzwerks: jede Anfrage wird authentifiziert und autorisiert; S3-Bucket nur über CloudFront (OAC).
 - Keine Secrets im Repo; falls nötig SSM Parameter Store.
-- Bewusst weggelassen: AWS WAF (Grundgebühr), stattdessen API-Gateway-Throttling ([ADR 0011](docs/decisions/0011-no-waf-no-nat.md)).
+- Bewusst weggelassen: AWS Web Application Firewall (WAF, Grundgebühr), stattdessen API-Gateway-Throttling ([ADR 0011](docs/decisions/0011-no-waf-no-nat.md)).
 
-### Datenschutz (DSGVO)
+### Datenschutz
 
-Gespeichert werden nur E-Mail (Cognito), User-ID, Abos und iCal-Token-Hash, alles in `eu-central-1`.
+Datensparsam im Sinne der Datenschutz-Grundverordnung: Gespeichert werden nur E-Mail (Cognito), User-ID, Abos und iCal-Token-Hash, alles in `eu-central-1`.
 Logs enthalten keine personenbezogenen Daten (30 Tage Retention).
 
 **Account löschen** (`DELETE /me`, Lambda `student`): Die User-ID kommt nur aus dem JWT, man kann also nur das eigene
@@ -265,7 +273,7 @@ CloudWatch und X-Ray ([ADR 0010](docs/decisions/0010-cloudwatch-xray-monitoring.
   Route und Fehlermeldung geloggt, Access-Logs enthalten den `routeKey` statt des Pfads (iCal-Token, ADR 0007).
 - **Tracing:** X-Ray ab der Lambda bis DynamoDB, Cognito, SSM und S3 (Powertools Tracer). HTTP APIs unterstützen kein
   X-Ray; den API-Gateway-Teil zeigen Access-Logs und Metriken.
-- **Dashboard** `splan-<env>`: Alarmstatus, Requests/4xx/5xx, Latenz p50/p95/p99, Lambda-Concurrency, Errors und
+- **Dashboard** `splan-<env>`: Alarmstatus, Requests/4xx/5xx, Latenz als Perzentile (p50/p95/p99), Lambda-Concurrency, Errors und
   Throttles, Cold Starts (Init-Dauer aus den Logs), IteratorAge des Catalog-Publishers, DynamoDB-Kapazität und Throttles,
   fachliche Kennzahlen (neue Abos, abgesagte Termine; Powertools Metrics).
 - **Alarme → SNS-Topic `splan-alerts` → E-Mail.** Das Topic liegt in `infra/bootstrap` (eins pro Account), damit die
@@ -288,30 +296,60 @@ lässt den Publisher scheitern; die Mail kommt nach spätestens etwa 5–10 min,
 
 **Nachweis (dev, 20.11.2026):**
 
-- Alarm: Publisher um 10:59:58 UTC absichtlich scheitern lassen → `splan-dev-catalog-errors` um 11:01:14 MEZ auf
-  `ALARM` (nach ca. 1,5 min); Alarm- und OK-Mail kamen an.
+- Alarm: Publisher um 10:59:58 Uhr absichtlich scheitern lassen → `splan-dev-catalog-errors` um 11:01:14 Uhr auf
+  `ALARM` (nach gut 1 min); Alarm- und OK-Mail kamen an.
 - Tracing: iCal-Abruf mit unbekanntem Token → Trace `splan-dev-ical` (Lambda) → `DynamoDB GetItem`.
 - Logs: Logs-Insights-Suche nach E-Mail-Adressen und JWTs (`eyJ…`) über alle 8 Log-Gruppen von dev, 7 Tage,
   413 Einträge: 0 Treffer.
 
 ## User Experience
 
-React-PWA mit Vite, Tailwind und shadcn/ui ([ADR 0009](docs/decisions/0009-react-pwa-shadcn.md)).
+PWA mit React, Vite, Tailwind und shadcn/ui ([ADR 0009](docs/decisions/0009-react-pwa-shadcn.md)).
+
+| Tagesansicht | Dark Mode | Wochenansicht |
+|---|---|---|
+| <img src="docs/screenshots/plan-day.png" width="250" alt="Tagesansicht: laufender Termin, Raumänderung gelb, Ausfall rot"> | <img src="docs/screenshots/plan-day-dark.png" width="250" alt="Dieselbe Tagesansicht im Dark Mode"> | <img src="docs/screenshots/plan-week.png" width="250" alt="Wochenansicht mit Terminen je Tag"> |
+
+| Kurse suchen und abonnieren | Darstellung und Kalender-Abo | Dozent: Raum ändern |
+|---|---|---|
+| <img src="docs/screenshots/course-search.png" width="250" alt="Kurssuche über alle Semester mit Abo-Knöpfen"> | <img src="docs/screenshots/account-ical.png" width="250" alt="Konto mit Darstellung und Kalender-Link"> | <img src="docs/screenshots/lecturer.png" width="250" alt="Dozentenansicht mit Eingabefeld für den neuen Raum"> |
+
+**Admin-Bereich (Desktop):**
+
+<img src="docs/screenshots/admin.png" width="780" alt="Admin-Bereich mit Kurstabelle und Rollenverwaltung">
+
+Die Bilder zeigen die App mit den Seed-Daten und zwei Beispieländerungen.
+
+### Entscheidungen
 
 - **Studierenden-App (mobile-first):** Tagesansicht als Standard, Wischen zwischen Tagen, Wochenansicht,
-  Ausfälle/Raumänderungen farbig mit Hinweis, Kurse per Suche und Filter (Studiengang/Semester) abonnieren,
-  iCal-Link mit einem Tap kopieren, installierbar als PWA.
+  Sprung zu einem Datum, Ausfälle und Raumänderungen mit Farbe, Symbol und Text. Kurse findet man über Studiengang und
+  Semester oder per Suche über alle Semester. Den iCal-Link kopiert man mit einem Tipp.
 - **Admin-/Dozentenbereich (`/admin`, desktop-optimiert):** Tabellen und Formulare für Kurse, Termine, Rollen;
   Dozierende sehen nur ihre Kurse.
-- **Installierbar (PWA):** Web-App-Manifest, Icons (auch maskierbar für Android), `apple-touch-icon` für iOS.
+- **Installierbar:** Web-App-Manifest, Icons (auch maskierbar für Android), `apple-touch-icon` für iOS; ein ausblendbarer
+  Hinweis erklärt den Weg zum Homescreen.
 - **Offline (#35):** Ein Service Worker (`vite-plugin-pwa`) hält die App selbst vor; der zuletzt geladene Plan liegt im
   Gerät und erscheint ohne Netz mit dem Hinweis „Nicht aktuell: Stand von …“. Die Katalog-Dateien cacht der Service
   Worker bewusst nicht (stündlich wechselnde Signatur). Beim Abmelden wird der gespeicherte Plan gelöscht.
-- **Dark Mode** nach Systemeinstellung, auch für native Elemente (`color-scheme`); sichtbarer Tastaturfokus.
-- **Barrierefreiheit:** shadcn/ui basiert auf Radix (Tastatur, ARIA), Tabellen mit `caption` und Spaltenköpfen,
+- **Farben:** HHN-Blau als Hauptfarbe. Dark Mode folgt dem System oder ist unter „Konto“ fest einstellbar, auch für native
+  Elemente (`color-scheme`).
+- **Barrierefreiheit:** shadcn/ui basiert auf Radix (Tastaturbedienung, Accessible Rich Internet Applications), sichtbarer Tastaturfokus, Tabellen mit `caption` und Spaltenköpfen,
   Statusmeldungen mit `role="status"`/`role="alert"`.
 
-**Lighthouse (mobil, angemeldet, Produktions-Build gegen dev, 20.11.2026):**
+### Usability-Test
+
+Drei Studierende haben am 29. und 30.12.2026 auf eigenen Smartphones (Android und iPhone) je neun Aufgaben gelöst
+([Auswertung](docs/usability/auswertung.md)):
+
+- 26 von 27 Aufgaben ohne Hilfe gelöst; den Ausfall fanden alle in höchstens 20 Sekunden.
+- System Usability Scale: im Mittel 93,3 von 100. Bei drei Personen ist das eine Tendenz, kein Beleg.
+- Größte Hürde war der Weg zum Homescreen. Daraus entstanden der Hinweis in der App und acht weitere Verbesserungen, etwa
+  die gelbe Raumänderung und der nächste Termin an freien Tagen.
+
+### Lighthouse
+
+**Messung (mobil, angemeldet, Produktions-Build gegen dev, 20.11.2026):**
 
 | Seite | Accessibility | Best Practices |
 |---|---|---|
@@ -321,8 +359,6 @@ React-PWA mit Vite, Tailwind und shadcn/ui ([ADR 0009](docs/decisions/0009-react
 
 Chrome meldet keine Installierbarkeits-Fehler (`Page.getInstallabilityErrors`).
 
-- TODO: Screenshots (Tagesansicht, Wochenansicht, Kurs abonnieren, Admin, Dozent)
-
 ## Scalability & Load Testing
 
 **Was skaliert wie:** Lambda skaliert pro Anfrage (Concurrency), DynamoDB on-demand pro Request,
@@ -330,7 +366,7 @@ API Gateway und CloudFront managed. Engpässe: Lambda-Concurrency-Quota des Acco
 
 **Lastprofil „Semesterstart 7:45 Uhr“** (HHN ~8.000 Studierende):
 
-- Ramp-up auf ~2.000 virtuelle User in 10 min (Ziel ~100–200 req/s), danach Spike auf 5×
+- Ramp-up auf ~2.000 virtuelle User (VUs) in 10 min (Ziel ~100–200 req/s), danach Spike auf 5×
 - Mix: 80 % Plan lesen, 15 % Kurse abonnieren, 5 % iCal-Abruf
 - Tokens für Testuser werden im k6-Setup einmalig geholt (Cognito-Auth-Quotas)
 
@@ -344,7 +380,7 @@ Ablauf und Skripte: [`loadtest/README.md`](loadtest/README.md), Auswertung mit `
 
 ### Ergebnisse (dev, 08.12.2026)
 
-10 Fargate-Tasks (je 2 vCPU, 4 GiB), 100 Testuser, `PEAK_VUS=2000`: Ramp-up auf 2.000 VUs in 10 min, 2 min halten,
+10 Fargate-Tasks (je 2 virtuelle Prozessoren (vCPU), 4 GiB), 100 Testuser, `PEAK_VUS=2000`: Ramp-up auf 2.000 VUs in 10 min, 2 min halten,
 Spike auf 10.000 VUs, 2 min halten. Zwei Läufe: einmal mit dem konfigurierten Throttling der API (200 req/s, Burst 400),
 einmal vorübergehend mit 2.000/4.000, um die Skalierung dahinter zu sehen.
 
@@ -357,7 +393,7 @@ einmal vorübergehend mit 2.000/4.000, um die Skalierung dahinter zu sehen.
 | API 5xx | 0 | 0 |
 | λ `student` / `ical` max. gleichzeitig | 112 / 23 | 64 / 32 |
 | Lambda-Throttles, Lambda-Errors | 0, 0 | 0, 0 |
-| DynamoDB verbrauchte RCU / WCU, Throttle-Events | 108.000 / 79.000, 0 | 179.000 / 147.000, 0 |
+| DynamoDB verbrauchte Read / Write Capacity Units (RCU / WCU), Throttle-Events | 108.000 / 79.000, 0 | 179.000 / 147.000, 0 |
 | Cache-Hit-Rate `/catalog/*` (`X-Cache`) | – (Metrik erst ab Lauf 2) | ≈ 100 % |
 
 p95/p99 sind Spannen über die 10 Tasks; k6 läuft in derselben Region, echte Smartphones sehen mehr Netzwerklatenz.
@@ -394,7 +430,7 @@ Free Tier:
 | Öffentliche IPv4 der Tasks | 5,7 h | 0,005 $/h | 0,03 $ |
 | API Gateway HTTP API | 389.000 Requests (inkl. 429) | 1,20 $/Mio. | 0,47 $ |
 | Lambda Requests / Rechenzeit | 283.000 / 4.200 GB-s | 0,20 $/Mio. / 0,0000133 $/GB-s | 0,06 $ / 0,06 $ |
-| DynamoDB Lesen / Schreiben | 287.000 RRU / 227.000 WRU | 0,1525 / 0,7625 $/Mio. | 0,04 $ / 0,17 $ |
+| DynamoDB Lesen / Schreiben | 287.000 Read / 227.000 Write Request Units | 0,1525 / 0,7625 $/Mio. | 0,04 $ / 0,17 $ |
 | CloudFront HTTPS-Requests | 3,3 Mio. | 1,20 $/Mio. | 3,96 $ |
 | CloudFront Datenübertragung | ≤ 23 GB (k6 `data_received`, obere Grenze) | 0,085 $/GB | ≤ 1,96 $ |
 | **Summe Listenpreis** | | | **≈ 7,30 $** |
@@ -413,15 +449,16 @@ deshalb die Zahl der Planaufrufe pro Nutzer und Tag und die Kurse pro Plan; das 
 
 Kostenmodell als Skript statt Pricing Calculator: [`scripts/pricing.py`](scripts/pricing.py) enthält alle Annahmen
 und Listenpreise (AWS Price List API, `eu-central-1`, Stand 08.12.2026) und erzeugt die Tabellen unten. So sind die
-Annahmen versioniert und jede Änderung ist mit einem Aufruf neu gerechnet. Alle Werte in USD für eine Instanz
-(ein Account, eine Umgebung), Free Tier nur der dauerhafte (nicht die 12-Monats-Angebote).
+Annahmen versioniert und jede Änderung ist mit einem Aufruf neu gerechnet. Alle Werte in US-Dollar für eine Instanz
+(ein Account, eine Umgebung), Free Tier nur der dauerhafte (nicht die 12-Monats-Angebote). Nutzer zählen als Monthly
+Active Users (MAU); Time to Live (TTL) ist die Zeit, die eine Antwort im Cache gültig bleibt.
 
 ### Idle
 
 Cost Explorer, ruhiger Zeitraum 22.11.–07.12.2026 (16 Tage ohne Entwicklung), Kosten vor Credits: Die Dienste der App
 (S3, API Gateway, DynamoDB, Lambda, CloudFront, Cognito, CloudWatch, X-Ray, SNS) kosteten zusammen **0,0009 $**,
 hochgerechnet **< 0,01 $ pro Monat**. Ziel „Idle nahe 0 €“ erreicht. Dabei aufgefallen: eine nicht zum Projekt gehörende
-EC2-Instanz („Test-Server“, t3.micro in eu-north-1, SSH offen für `0.0.0.0/0`, ~12 $/Monat) aus einer Übung vom
+Instanz der Elastic Compute Cloud („Test-Server“, t3.micro in eu-north-1, Port 22 offen für `0.0.0.0/0`, ~12 $/Monat) aus einer Übung vom
 05.10.; am 08.12. beendet. Der Lastgenerator verursacht im Idle nur ECR-Speicher (ein Image, wenige Cent).
 
 **Bewusst vermieden, weil sie auch ohne Last kosten** ([ADR 0011](docs/decisions/0011-no-waf-no-nat.md)): NAT Gateway,
@@ -491,7 +528,7 @@ Nur die iCal-Abrufe, 30% der Nutzer mit Abo, Listenpreis ohne Free Tier.
 
 ### Schwelle: ab wann Container günstiger wären
 
-Mindestbetrieb mit Containern (2 Fargate-Tasks à 0,25 vCPU/0,5 GB, 1 ALB mit 1 LCU, rund um die Uhr): 42,13 $/Monat. API Gateway + Lambda kosten 1,55 $ je Mio. Requests. Gleichstand bei rund 27.269.858 API-Requests/Monat (≈ 11 req/s im Mittel).
+Mindestbetrieb mit Containern (2 Fargate-Tasks à 0,25 vCPU/0,5 GB, 1 Application Load Balancer mit 1 Kapazitätseinheit, rund um die Uhr): 42,13 $/Monat. API Gateway + Lambda kosten 1,55 $ je Mio. Requests. Gleichstand bei rund 27.269.858 API-Requests/Monat (≈ 11 req/s im Mittel).
 
 ### Was daraus folgt
 

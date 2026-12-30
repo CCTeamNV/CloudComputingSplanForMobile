@@ -67,10 +67,10 @@ Nur Fehlerbehebung. Nice-to-haves (Offline-Cache, Benachrichtigungen) nur, wenn 
 
 - [x] A+B: Pricing-Szenarien (Modell `scripts/pricing.py` statt Pricing Calculator), Kosten des Lasttests (#75, #76);
   daraus gzip für iCal umgesetzt (#78)
-- [ ] A: Screenshots für User Experience (#32)
+- [x] A: Screenshots für User Experience (#32)
 - [ ] B: `destroy` → `apply` auf leerem Zustand durchspielen und dokumentieren (#33; prod hat Cognito-Löschschutz,
   siehe `infra/envs/prod/README.md`)
-- [ ] A+B: alle README-TODOs schließen, Architekturdiagramm aktualisieren (Stand: `docs/splan-architektur.html`), Präsentation proben (#34);
+- [ ] A+B: README-TODOs geschlossen und Architekturdiagramm aktualisiert; offen: Präsentation vorbereiten und proben (#34);
   IAM-Tabelle im Security-Abschnitt erledigt (#77)
 
 ## 18.01.2027: Abgabe
