@@ -11,7 +11,6 @@ Testpersonen eintragen, nur das Kürzel.
 | Gerät, Betriebssystem, Browser | z. B. iPhone 15, iOS 26, Safari |
 | Testuser | `k6-00_@loadtest.example.com` |
 | Nutzt SPLAN heute? Wie oft? | |
-| Kalender-App | z. B. Apple Kalender, Google Kalender, keine |
 
 ## Aufgaben
 
@@ -28,8 +27,8 @@ Ergebnis: ✓ gelöst · H mit Hilfe · ✗ nicht gelöst. SEQ: 1 = sehr schwer 
 | A7 | Kalender-Link finden und kopieren | | | | |
 | A8 | Auf den Homescreen legen | | | | |
 | A9 | Konto löschen finden (nicht ausführen) | | | | |
-| D1 | (optional) Termin als Dozent absagen | | | | |
-| D2 | (optional) Absage zurücknehmen | | | | |
+| D1 | (optional) Termin als Dozent absagen und Absage wieder zurücknehmen | | | | |
+| D2 | (optional) Raum ändern | | | | |
 
 ## Befunde
 

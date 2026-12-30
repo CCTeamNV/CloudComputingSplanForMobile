@@ -49,8 +49,8 @@ Optional, falls eine Testperson die Dozentensicht ausprobieren soll (Account `jo
 
 | Nr. | Aufgabe | Gelöst, wenn … |
 |---|---|---|
-| D1 | „Du bist krank. Sag deinen nächsten Termin von Computer Networks ab.“ | Termin abgesagt, mit oder ohne Hinweis |
-| D2 | „Nimm die Absage wieder zurück.“ | Absage zurückgenommen |
+| D1 | „Du bist krank. Sag deinen nächsten Termin von Computer Networks ab. Danach nimm die Absage wieder zurück.“ | Termin abgesagt, mit oder ohne Hinweis, und Absage zurückgenommen |
+| D2 | „Dein nächster Termin findet in einem anderen Raum statt. Ändere ihn.“ | neuer Raum gespeichert |
 
 **Nach jeder Aufgabe** fragen: „Wie leicht oder schwer war das, von 1 = sehr schwer bis 7 = sehr leicht?“
 (Single Ease Question, SEQ).
