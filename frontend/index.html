@@ -10,6 +10,13 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-title" content="SPLAN" />
+    <script>
+      // Before the first paint, so a fixed theme never flashes the other one; see src/lib/theme.ts.
+      try {
+        const theme = localStorage.getItem('splan.theme')
+        if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme
+      } catch {}
+    </script>
     <title>SPLAN Mobile</title>
   </head>
   <body>
