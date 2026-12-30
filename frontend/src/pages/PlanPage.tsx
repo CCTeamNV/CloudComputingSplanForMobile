@@ -7,21 +7,19 @@ import {
   berlinDay,
   berlinTime,
   currentOrNext,
+  KIND,
   loadSchedule,
+  nextAfter,
   recentlyChanged,
   sessionsOn,
   weekDays,
   type PublicSession,
 } from '@/api/schedule'
+import { InstallBanner } from '@/components/InstallHint'
 import { Button } from '@/components/ui/button'
+import { swipeStep } from '@/lib/swipe'
 import { cn } from '@/lib/utils'
 
-const KIND: Record<PublicSession['kind'], string> = {
-  lecture: 'Vorlesung',
-  lab: 'Labor',
-  exercise: 'Übung',
-  exam: 'Prüfung',
-}
 const dayTitle = new Intl.DateTimeFormat('de-DE', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
 const dayShort = new Intl.DateTimeFormat('de-DE', {
   weekday: 'short',
@@ -56,7 +54,9 @@ function SessionCard({
       className={cn(
         'rounded-lg border p-3',
         highlight && 'border-primary ring-1 ring-primary',
-        s.cancelled && 'border-destructive/60 bg-destructive/5',
+        s.cancelled
+          ? 'border-destructive/60 bg-destructive/5'
+          : s.originalRoom && 'border-amber-500 bg-amber-50 dark:border-amber-500/60 dark:bg-amber-950/40',
         compact && 'p-2',
       )}
     >
@@ -71,6 +71,7 @@ function SessionCard({
         <p className="mt-1 flex items-center gap-1.5 text-sm font-medium text-destructive">
           <CircleX aria-hidden className="size-4 shrink-0" />
           Fällt aus
+          <span className="font-normal text-muted-foreground line-through">Raum {s.room}</span>
         </p>
       ) : s.originalRoom ? (
         <p className="mt-0.5 flex items-start gap-1.5 text-sm font-medium">
@@ -105,7 +106,7 @@ export default function PlanPage() {
   const today = berlinDay(now)
   const [day, setDay] = useState(today)
   const [view, setView] = useState<'day' | 'week'>('day')
-  const touchX = useRef<number | null>(null)
+  const touch = useRef<{ x: number; y: number } | null>(null)
 
   useEffect(() => {
     loadSchedule()
@@ -122,19 +123,25 @@ export default function PlanPage() {
   const days = view === 'day' ? [day] : weekDays(day)
   const sessions = load.state === 'ok' ? load.sessions : []
   const highlight = currentOrNext(sessions, now)
+  // Nothing (left) in the visible days: offer the next session (#88). A week ends on Sunday, shown or not.
+  const done =
+    days.every((d) => sessionsOn(sessions, d).length === 0) || (view === 'day' && day === today && !highlight)
+  const next = done ? nextAfter(sessions, view === 'day' ? day : addDays(days[0], 6)) : undefined
 
   return (
     <section
       aria-labelledby="plan-heading"
       className="space-y-4"
       // Swipe left/right to change the day (or week) on touch devices.
-      onTouchStart={(e) => (touchX.current = e.touches[0].clientX)}
+      onTouchStart={(e) => (touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY })}
       onTouchEnd={(e) => {
-        const dx = e.changedTouches[0].clientX - (touchX.current ?? e.changedTouches[0].clientX)
-        if (Math.abs(dx) > 60) move(dx < 0 ? 1 : -1)
-        touchX.current = null
+        const { clientX, clientY } = e.changedTouches[0]
+        const swipe = touch.current ? swipeStep(clientX - touch.current.x, clientY - touch.current.y) : 0
+        if (swipe) move(swipe)
+        touch.current = null
       }}
     >
+      <InstallBanner />
       <div className="flex items-center gap-1">
         <Button
           size="icon"
@@ -254,6 +261,19 @@ export default function PlanPage() {
               </div>
             )
           })}
+          {next && (
+            <button
+              type="button"
+              className="mt-4 block w-full rounded-lg border p-3 text-left"
+              onClick={() => setDay(berlinDay(next.start))}
+            >
+              <span className="block text-sm text-muted-foreground">Nächster Termin</span>
+              <span className="block font-medium">{next.courseName}</span>
+              <span className="block text-sm">
+                {dayTitle.format(asDate(berlinDay(next.start)))}, {berlinTime(next.start)} · Raum {next.room}
+              </span>
+            </button>
+          )}
         </div>
       )}
     </section>

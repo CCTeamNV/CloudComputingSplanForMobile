@@ -58,12 +58,20 @@ export default function App() {
                   className={({ isActive }) =>
                     cn(
                       'flex flex-col items-center gap-1 py-2 text-xs text-muted-foreground',
-                      isActive && 'font-medium text-foreground',
+                      isActive && 'font-semibold text-foreground',
                     )
                   }
                 >
-                  <Icon aria-hidden className="size-5" />
-                  {label}
+                  {({ isActive }) => (
+                    <>
+                      <span
+                        className={cn('rounded-full px-4 py-0.5', isActive && 'bg-primary text-primary-foreground')}
+                      >
+                        <Icon aria-hidden className="size-5" />
+                      </span>
+                      {label}
+                    </>
+                  )}
                 </NavLink>
               </li>
             ))}

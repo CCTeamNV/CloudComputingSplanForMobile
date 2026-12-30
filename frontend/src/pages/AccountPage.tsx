@@ -3,7 +3,9 @@ import { useRef, useState } from 'react'
 import { apiFetch, appConfig } from '@/api/client'
 import { copyText, revokeIcalUrl, rotateIcalUrl, storedIcalUrl, webcalUrl } from '@/api/ical'
 import { currentSession, logout } from '@/auth'
+import { InstallSection } from '@/components/InstallHint'
 import { Button } from '@/components/ui/button'
+import { isAndroid } from '@/lib/platform'
 
 const roleLabel: Record<string, string> = { admin: 'Admin', lecturer: 'Dozent/in' }
 
@@ -72,7 +74,7 @@ function CalendarSection() {
       {url ? (
         <>
           <label className="block space-y-1 text-sm">
-            <span className="text-muted-foreground">Dein Kalender-Link</span>
+            <span className="block text-muted-foreground">Dein Kalender-Link</span>
             <input
               ref={input}
               readOnly
@@ -86,12 +88,15 @@ function CalendarSection() {
               <Copy aria-hidden />
               Link kopieren
             </Button>
-            <Button size="sm" variant="outline" asChild>
-              <a href={webcalUrl(url)}>
-                <CalendarPlus aria-hidden />
-                In Kalender öffnen
-              </a>
-            </Button>
+            {/* Android calendar apps do not handle webcal:// links (#87). */}
+            {!isAndroid && (
+              <Button size="sm" variant="outline" asChild>
+                <a href={webcalUrl(url)}>
+                  <CalendarPlus aria-hidden />
+                  In Kalender öffnen
+                </a>
+              </Button>
+            )}
             <Button size="sm" variant="outline" disabled={busy} onClick={renew}>
               Neu erzeugen
             </Button>
@@ -99,6 +104,13 @@ function CalendarSection() {
               Widerrufen
             </Button>
           </div>
+          {isAndroid && (
+            <p className="text-sm text-muted-foreground">
+              Für Google Kalender brauchst du einmal einen Computer: Öffne dort calendar.google.com, klicke neben
+              „Weitere Kalender“ auf „+“ und „Per URL“ und füge den Link ein. Danach erscheinen die Termine auch auf dem
+              Handy.
+            </p>
+          )}
         </>
       ) : (
         <>
@@ -157,6 +169,7 @@ export default function AccountPage() {
         Abmelden
       </Button>
       <CalendarSection />
+      <InstallSection />
       <div className="space-y-2 border-t pt-6">
         <h3 className="font-medium">Account löschen</h3>
         <p className="text-sm text-muted-foreground">

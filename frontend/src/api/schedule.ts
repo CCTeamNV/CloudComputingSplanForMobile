@@ -5,6 +5,13 @@ import type { components } from './schema'
 
 export type PublicSession = components['schemas']['PublicSession']
 
+export const KIND: Record<PublicSession['kind'], string> = {
+  lecture: 'Vorlesung',
+  lab: 'Labor',
+  exercise: 'Übung',
+  exam: 'Prüfung',
+}
+
 const TZ = 'Europe/Berlin'
 const dayFormat = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' })
 const timeFormat = new Intl.DateTimeFormat('de-DE', { timeZone: TZ, hour: '2-digit', minute: '2-digit' })
@@ -41,6 +48,10 @@ export const currentOrNext = (sessions: PublicSession[], now: Date): PublicSessi
   const t = now.toISOString()
   return sessions.find((s) => !s.cancelled && s.end > t && berlinDay(s.start) === berlinDay(now))
 }
+
+/** First session after German calendar day `day` that takes place. */
+export const nextAfter = (sessions: PublicSession[], day: string): PublicSession | undefined =>
+  sessions.find((s) => !s.cancelled && berlinDay(s.start) > day)
 
 /** Changed in the last `hours` (cancellation, room change or an edit by the admin); for the "recently changed" hint. */
 export const recentlyChanged = (s: PublicSession, now: Date, hours = 48): boolean =>

@@ -60,8 +60,8 @@ function SessionRow({ s, onSaved }: { s: PublicSession & { note?: string | null 
             void save({ cancelled: true, note: note.trim() || null })
           }}
         >
-          <label className="block space-y-1 text-sm">
-            <span className="text-muted-foreground">Hinweis (optional, nur für dich und Admins sichtbar)</span>
+          <label className="block space-y-2 text-sm">
+            <span className="block text-muted-foreground">Hinweis (optional, nur für dich und Admins sichtbar)</span>
             <input
               value={note}
               maxLength={200}
@@ -88,8 +88,8 @@ function SessionRow({ s, onSaved }: { s: PublicSession & { note?: string | null 
             void save({ room: room.trim() })
           }}
         >
-          <label className="block space-y-1 text-sm">
-            <span className="text-muted-foreground">Neuer Raum</span>
+          <label className="block space-y-2 text-sm">
+            <span className="block text-muted-foreground">Neuer Raum</span>
             <input
               value={room}
               required
