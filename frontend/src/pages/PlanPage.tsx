@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, CircleX, History, MapPinned } from 'lucide-react'
+import { CalendarDays, ChevronLeft, ChevronRight, CircleX, History, MapPinned } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import {
@@ -167,9 +167,30 @@ export default function PlanPage() {
       </div>
 
       <div className="flex items-center justify-between gap-2">
-        <Button size="sm" variant="outline" disabled={days.includes(today)} onClick={() => setDay(today)}>
-          Heute
-        </Button>
+        <div className="flex gap-2">
+          <Button size="sm" variant="outline" disabled={days.includes(today)} onClick={() => setDay(today)}>
+            Heute
+          </Button>
+          {/* The native date input lies invisibly over the icon, so every device shows its own picker (#98). */}
+          <span className="relative flex size-7 items-center justify-center rounded-md border focus-within:ring-3 focus-within:ring-ring/50">
+            <CalendarDays aria-hidden className="size-4" />
+            <input
+              type="date"
+              aria-label="Datum auswählen"
+              className="absolute inset-0 size-full cursor-pointer opacity-0"
+              value={day}
+              onChange={(e) => e.target.value && setDay(e.target.value)}
+              onClick={(e) => {
+                // Desktop browsers only open the picker from their own (here invisible) icon.
+                try {
+                  e.currentTarget.showPicker()
+                } catch {
+                  // Not supported: the date can still be typed.
+                }
+              }}
+            />
+          </span>
+        </div>
         <div role="group" aria-label="Ansicht" className="flex rounded-lg border p-0.5">
           {(['day', 'week'] as const).map((v) => (
             <Button
