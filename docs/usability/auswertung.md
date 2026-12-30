@@ -64,7 +64,7 @@ Schweregrad: 3 kritisch · 2 mittel · 1 leicht. Wo das Protokoll keinen nennt, 
 | Deutsches Datumsformat | Anzeige ist überall deutsch. Nur die Eingabefelder unter „Verwaltung“ richten sich nach der Browsersprache | klein | niedrige Priorität, betrifft nur Admins mit anderssprachigem Browser |
 | Dozent beim Anlegen eines Kurses hinzufügen | Gibt es schon, aber nur über die E-Mail-Suche und mit Anzeigename von Hand | klein | klären, was genau fehlt; vermutlich ist die Funktion nur schwer zu erkennen |
 | Kurs für neues Semester wiederholen | Neue Terminreihe im bestehenden Kurs geht schon; alte Termine muss man einzeln löschen, alte Abos bleiben | mittel | nach der Abgabe; erst entscheiden, was mit den Abos passiert |
-| Benachrichtigung bei Ausfall (#36) | Web-Push ist in ADR 0014 geplant (#36), fünf PRs | groß | nach der Abgabe; ADR als Ausblick zeigen |
+| Benachrichtigung bei Ausfall (#36) | Web-Push nach ADR 0014 (#36), Schalter unter Konto | groß | umgesetzt; auf echten Geräten noch prüfen |
 
 ## Fazit
 
