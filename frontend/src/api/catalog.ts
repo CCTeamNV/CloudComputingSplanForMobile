@@ -42,6 +42,17 @@ export const getPrograms = () => catalogFile<Program[]>('programs.json')
 export const getCourses = (programId: string, semester: number) =>
   catalogFile<PublicCourse[]>(`courses/${encodeURIComponent(programId)}/${semester}.json`)
 
+/** Courses of all semesters of a program, for the search (#96). */
+export async function getAllCourses(programId: string, semesters: number): Promise<PublicCourse[]> {
+  const files = await Promise.allSettled(Array.from({ length: semesters }, (_, i) => getCourses(programId, i + 1)))
+  const failed = files.filter((f) => f.status === 'rejected')
+  // A semester that never had a course has no file: skip it. Offline (TypeError) or nothing at all is an error.
+  const error =
+    failed.find((f) => f.reason instanceof TypeError) ?? (failed.length === semesters ? failed[0] : undefined)
+  if (error) throw error.reason
+  return files.flatMap((f) => (f.status === 'fulfilled' ? f.value : []))
+}
+
 /** PUT or DELETE a subscription; resolves only on 204, otherwise throws a message for the user. */
 export async function setSubscribed(courseId: string, subscribed: boolean): Promise<void> {
   const res = await apiFetch(`/me/subscriptions/${encodeURIComponent(courseId)}`, {
