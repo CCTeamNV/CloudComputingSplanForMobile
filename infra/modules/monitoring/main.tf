@@ -71,6 +71,9 @@ resource "aws_cloudwatch_metric_alarm" "api_p95_latency" {
   treat_missing_data  = "notBreaching"
   alarm_actions       = local.actions
   ok_actions          = local.actions
+
+  # Below ~200 requests per period a single cold start is the p95; slow failures still count in the 5xx alarm.
+  evaluate_low_sample_count_percentiles = "ignore"
 }
 
 # The publisher has no API in front of it, so its failures need their own alarm.

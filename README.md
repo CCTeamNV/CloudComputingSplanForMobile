@@ -292,7 +292,7 @@ CloudWatch und X-Ray ([ADR 0010](docs/decisions/0010-cloudwatch-xray-monitoring.
 | Alarm | Schwelle | Warum |
 |---|---|---|
 | API 5xx-Rate | > 1 % über 5 min | Fehler aller API-Lambdas, auch Timeouts und Throttles |
-| API p95-Latenz | > 1 s über 5 min | Nutzer merken es |
+| API p95-Latenz | > 1 s über 5 min, erst ab etwa 200 Requests | Nutzer merken es |
 | Catalog-Publisher Errors | > 0 über 5 min | kein API davor, sonst unbemerkt |
 | Catalog IteratorAge | > 5 min | Änderungen kommen nicht mehr in den statischen Dateien an |
 | AWS Budget | 20 / 50 / 100 % von 50 $ | in `infra/bootstrap` |
@@ -300,6 +300,9 @@ CloudWatch und X-Ray ([ADR 0010](docs/decisions/0010-cloudwatch-xray-monitoring.
 Free Tier: 10 Alarm-Metriken pro Account für dev und prod zusammen, also 5 pro Umgebung (die 5xx-Rate zählt doppelt).
 Lambda-Errors und -Throttles der API-Funktionen kommen als 5xx an und stehen im Dashboard, daher kein eigener Alarm.
 `notify` hat keinen: Push ist eine Zugabe, der Ausfall steht unabhängig davon im Plan und im Kalender.
+Der p95-Alarm schlug anfangs bei fast jeder Nutzung an: Bei wenigen Requests bestimmt ein einziger Kaltstart den Wert.
+Deshalb wertet CloudWatch ihn erst mit genug Requests aus (`evaluate_low_sample_count_percentiles`); darunter melden sich
+nur Fehler und Timeouts über die 5xx-Rate.
 Dashboards: 2 von 3 freien, fachliche Metriken: 4 von 10 freien.
 
 **Alarm testen** (dev): `aws lambda invoke --function-name splan-dev-catalog --payload '{"Records":1}' --cli-binary-format raw-in-base64-out /dev/null`
