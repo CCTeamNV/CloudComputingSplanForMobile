@@ -1,4 +1,4 @@
-import { Check, Plus } from 'lucide-react'
+import { Check, ChevronDown, Plus } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import {
   getCourses,
@@ -11,6 +11,7 @@ import {
 } from '@/api/catalog'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import CourseSessions from './CourseSessions'
 
 const SELECTION = 'splan.courseFilter'
 
@@ -41,6 +42,7 @@ export default function CoursesPage() {
   const [loaded, setLoaded] = useState<{ key: string; result: Load<PublicCourse[]> } | null>(null)
   const [view, setView] = useState<'all' | 'mine'>('all')
   const [query, setQuery] = useState('')
+  const [open, setOpen] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   const [reload, setReload] = useState(0)
 
@@ -130,7 +132,7 @@ export default function CoursesPage() {
       {view === 'all' && programs.state === 'ok' && program && (
         <div className="space-y-3">
           <label className="block space-y-1 text-sm">
-            <span className="text-muted-foreground">Studiengang</span>
+            <span className="block text-muted-foreground">Studiengang</span>
             <select
               className="block w-full rounded-md border bg-background px-3 py-2"
               value={program.id}
@@ -202,28 +204,44 @@ export default function CoursesPage() {
           {shown.map((c) => {
             const isSubscribed = subscribed.has(c.id)
             return (
-              <li key={c.id} className="flex items-center gap-3 rounded-lg border p-3">
-                <div className="min-w-0 flex-1">
-                  <p className="font-medium">
-                    {c.name}
-                    {c.shortName && <span className="ml-2 text-sm text-muted-foreground">{c.shortName}</span>}
-                  </p>
-                  <p className="truncate text-sm text-muted-foreground">
-                    {c.lecturerName ?? 'Dozent/in noch offen'}
-                    {view === 'mine' && ` · ${c.semester}. Semester`}
-                  </p>
+              <li key={c.id} className="rounded-lg border p-3">
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    aria-expanded={open === c.id}
+                    className="min-w-0 flex-1 text-left"
+                    onClick={() => setOpen(open === c.id ? null : c.id)}
+                  >
+                    <span className="block font-medium">
+                      {c.name}
+                      {c.shortName && <span className="ml-2 text-sm text-muted-foreground">{c.shortName}</span>}
+                    </span>
+                    <span className="block truncate text-sm text-muted-foreground">
+                      {c.lecturerName ?? 'Dozent/in noch offen'}
+                      {view === 'mine' && ` · ${c.semester}. Semester`}
+                    </span>
+                    <span className="mt-1 flex items-center gap-1 text-sm">
+                      <ChevronDown aria-hidden className={cn('size-4', open === c.id && 'rotate-180')} />
+                      Termine
+                    </span>
+                  </button>
+                  <Button
+                    size="sm"
+                    variant={isSubscribed ? 'secondary' : 'outline'}
+                    aria-pressed={isSubscribed}
+                    aria-label={`${c.name} ${isSubscribed ? 'abbestellen' : 'abonnieren'}`}
+                    className={cn('shrink-0', isSubscribed && 'text-primary')}
+                    onClick={() => void toggle(c)}
+                  >
+                    {isSubscribed ? <Check aria-hidden /> : <Plus aria-hidden />}
+                    {isSubscribed ? 'Abonniert' : 'Abonnieren'}
+                  </Button>
                 </div>
-                <Button
-                  size="sm"
-                  variant={isSubscribed ? 'secondary' : 'outline'}
-                  aria-pressed={isSubscribed}
-                  aria-label={`${c.name} ${isSubscribed ? 'abbestellen' : 'abonnieren'}`}
-                  className={cn('shrink-0', isSubscribed && 'text-primary')}
-                  onClick={() => void toggle(c)}
-                >
-                  {isSubscribed ? <Check aria-hidden /> : <Plus aria-hidden />}
-                  {isSubscribed ? 'Abonniert' : 'Abonnieren'}
-                </Button>
+                {open === c.id && (
+                  <div className="mt-3 border-t pt-3">
+                    <CourseSessions courseId={c.id} />
+                  </div>
+                )}
               </li>
             )
           })}

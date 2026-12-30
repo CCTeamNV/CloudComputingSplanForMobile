@@ -15,6 +15,7 @@ const {
   cachedSchedule,
   loadSchedule,
   mergeSessions,
+  nextAfter,
   recentlyChanged,
   sessionsOn,
   weekDays,
@@ -81,6 +82,17 @@ test('current or next session of today, skipping cancelled and finished ones', (
   expect(currentOrNext(day, new Date('2026-11-02T07:30:00Z'))?.id).toBe('a/1') // running
   expect(currentOrNext(day, new Date('2026-11-02T08:40:00Z'))?.id).toBe('c/1') // b is cancelled
   expect(currentOrNext(day, new Date('2026-11-02T14:00:00Z'))).toBeUndefined()
+})
+
+test('next session after a day skips that day and cancelled ones', () => {
+  const list = [
+    s('a/1', '2026-11-02T07:00:00Z', '2026-11-02T08:30:00Z'),
+    s('b/1', '2026-11-03T07:00:00Z', '2026-11-03T08:30:00Z', { cancelled: true }),
+    s('c/1', '2026-11-09T07:00:00Z', '2026-11-09T08:30:00Z'),
+  ]
+  expect(nextAfter(list, '2026-11-01')?.id).toBe('a/1')
+  expect(nextAfter(list, '2026-11-02')?.id).toBe('c/1')
+  expect(nextAfter(list, '2026-11-09')).toBeUndefined()
 })
 
 test('loadSchedule fetches one file per subscribed course and merges them', async () => {

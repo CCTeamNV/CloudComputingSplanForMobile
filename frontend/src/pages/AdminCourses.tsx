@@ -103,15 +103,15 @@ function CourseForm({
     >
       <h4 className="font-medium sm:col-span-2">{course ? `${course.name} bearbeiten` : 'Neuer Kurs'}</h4>
       <label className="space-y-1 text-sm">
-        <span className="text-muted-foreground">Name</span>
+        <span className="block text-muted-foreground">Name</span>
         <input required maxLength={120} value={name} onChange={(e) => setName(e.target.value)} className={field} />
       </label>
       <label className="space-y-1 text-sm">
-        <span className="text-muted-foreground">Kürzel (optional)</span>
+        <span className="block text-muted-foreground">Kürzel (optional)</span>
         <input maxLength={20} value={shortName} onChange={(e) => setShortName(e.target.value)} className={field} />
       </label>
       <label className="space-y-1 text-sm">
-        <span className="text-muted-foreground">Studiengang</span>
+        <span className="block text-muted-foreground">Studiengang</span>
         <select value={programId} onChange={(e) => setProgramId(e.target.value)} className={field}>
           {programs.map((p) => (
             <option key={p.id} value={p.id}>
@@ -121,7 +121,7 @@ function CourseForm({
         </select>
       </label>
       <label className="space-y-1 text-sm">
-        <span className="text-muted-foreground">Semester</span>
+        <span className="block text-muted-foreground">Semester</span>
         <input
           type="number"
           required
@@ -144,7 +144,7 @@ function CourseForm({
         </div>
         {lecturer?.id && (
           <label className="block space-y-1">
-            <span className="text-muted-foreground">Anzeigename im Plan</span>
+            <span className="block text-muted-foreground">Anzeigename im Plan</span>
             <input
               required
               maxLength={120}
@@ -244,7 +244,7 @@ export default function AdminCourses() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-end gap-3">
         <label className="space-y-1 text-sm">
-          <span className="text-muted-foreground">Studiengang</span>
+          <span className="block text-muted-foreground">Studiengang</span>
           <select
             value={program.id}
             onChange={(e) => setSelection({ programId: e.target.value, semester })}
@@ -258,7 +258,7 @@ export default function AdminCourses() {
           </select>
         </label>
         <label className="space-y-1 text-sm">
-          <span className="text-muted-foreground">Semester</span>
+          <span className="block text-muted-foreground">Semester</span>
           <select
             value={semester}
             onChange={(e) => setSelection({ programId: program.id, semester: Number(e.target.value) })}

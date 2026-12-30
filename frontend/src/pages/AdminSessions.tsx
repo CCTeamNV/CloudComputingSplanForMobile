@@ -39,7 +39,7 @@ function DraftFields({ d, set }: { d: Draft; set: (d: Draft) => void }) {
   return (
     <>
       <label className="space-y-1 text-sm">
-        <span className="text-muted-foreground">Datum</span>
+        <span className="block text-muted-foreground">Datum</span>
         <input
           type="date"
           required
@@ -49,7 +49,7 @@ function DraftFields({ d, set }: { d: Draft; set: (d: Draft) => void }) {
         />
       </label>
       <label className="space-y-1 text-sm">
-        <span className="text-muted-foreground">Von</span>
+        <span className="block text-muted-foreground">Von</span>
         <input
           type="time"
           required
@@ -59,7 +59,7 @@ function DraftFields({ d, set }: { d: Draft; set: (d: Draft) => void }) {
         />
       </label>
       <label className="space-y-1 text-sm">
-        <span className="text-muted-foreground">Bis</span>
+        <span className="block text-muted-foreground">Bis</span>
         <input
           type="time"
           required
@@ -69,7 +69,7 @@ function DraftFields({ d, set }: { d: Draft; set: (d: Draft) => void }) {
         />
       </label>
       <label className="space-y-1 text-sm">
-        <span className="text-muted-foreground">Raum</span>
+        <span className="block text-muted-foreground">Raum</span>
         <input
           required
           maxLength={40}
@@ -79,7 +79,7 @@ function DraftFields({ d, set }: { d: Draft; set: (d: Draft) => void }) {
         />
       </label>
       <label className="space-y-1 text-sm">
-        <span className="text-muted-foreground">Art</span>
+        <span className="block text-muted-foreground">Art</span>
         <select value={d.kind} onChange={(e) => set({ ...d, kind: e.target.value as Draft['kind'] })} className={field}>
           {Object.entries(KINDS).map(([k, label]) => (
             <option key={k} value={k}>
@@ -166,7 +166,7 @@ export default function AdminSessions({ course }: { course: PublicCourse }) {
       >
         <DraftFields d={draft} set={setDraft} />
         <label className="space-y-1 text-sm">
-          <span className="text-muted-foreground">Wöchentlich, Anzahl</span>
+          <span className="block text-muted-foreground">Wöchentlich, Anzahl</span>
           <input
             type="number"
             required
