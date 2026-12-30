@@ -323,6 +323,7 @@ Die Bilder zeigen die App mit den Seed-Daten und zwei Beispieländerungen.
 ### Entscheidungen
 
 - **Studierenden-App (mobile-first):** Tagesansicht als Standard, Wischen zwischen Tagen, Wochenansicht,
+  Übersicht aller Termine nach Wochentag,
   Sprung zu einem Datum, Ausfälle und Raumänderungen mit Farbe, Symbol und Text. Kurse findet man über Studiengang und
   Semester oder per Suche über alle Semester. Den iCal-Link kopiert man mit einem Tipp.
 - **Admin-/Dozentenbereich (`/admin`, desktop-optimiert):** Tabellen und Formulare für Kurse, Termine, Rollen;

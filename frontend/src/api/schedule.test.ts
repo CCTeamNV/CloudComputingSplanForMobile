@@ -16,6 +16,7 @@ const {
   loadSchedule,
   mergeSessions,
   nextAfter,
+  overview,
   recentlyChanged,
   sessionsOn,
   weekDays,
@@ -93,6 +94,25 @@ test('next session after a day skips that day and cancelled ones', () => {
   expect(nextAfter(list, '2026-11-01')?.id).toBe('a/1')
   expect(nextAfter(list, '2026-11-02')?.id).toBe('c/1')
   expect(nextAfter(list, '2026-11-09')).toBeUndefined()
+})
+
+test('overview groups what is left into weekly slots, also across DST, and keeps rare sessions separate', () => {
+  const weekly = [
+    s('cc/0', '2026-10-13T06:00:00Z', '2026-10-13T07:30:00Z'), // over
+    s('cc/1', '2026-10-20T06:00:00Z', '2026-10-20T07:30:00Z', { cancelled: true }),
+    s('cc/2', '2026-10-27T07:00:00Z', '2026-10-27T08:30:00Z'), // still 08:00 local
+    s('cc/3', '2026-11-03T07:00:00Z', '2026-11-03T08:30:00Z'),
+  ]
+  const monday = ['2026-10-19T12:00:00Z', '2026-10-26T13:00:00Z', '2026-11-02T13:00:00Z'].map((start, i) =>
+    s(`its/${i}`, start, new Date(Date.parse(start) + 5_400_000).toISOString()),
+  )
+  const block = s('sem/1', '2026-11-14T08:00:00Z', '2026-11-14T15:00:00Z')
+  const result = overview([...weekly, ...monday, block], new Date('2026-10-14T12:00:00Z'))
+  expect(result.weekly.map((w) => [w.weekday, w.next.id, w.count])).toEqual([
+    [0, 'its/0', 3],
+    [1, 'cc/2', 2], // the cancelled one is neither next nor counted
+  ])
+  expect(result.single.map((x) => x.id)).toEqual(['sem/1'])
 })
 
 test('loadSchedule fetches one file per subscribed course and merges them', async () => {

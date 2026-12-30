@@ -29,10 +29,12 @@ export const addDays = (day: string, n: number): string => {
   return d.toISOString().slice(0, 10)
 }
 
+/** 0 = Monday … 6 = Sunday. */
+const weekdayOf = (day: string): number => (new Date(`${day}T12:00:00Z`).getUTCDay() + 6) % 7
+
 /** Monday to Friday of the week containing `day`. */
 export const weekDays = (day: string): string[] => {
-  const weekday = (new Date(`${day}T12:00:00Z`).getUTCDay() + 6) % 7 // 0 = Monday
-  const monday = addDays(day, -weekday)
+  const monday = addDays(day, -weekdayOf(day))
   return [0, 1, 2, 3, 4].map((i) => addDays(monday, i))
 }
 
@@ -52,6 +54,34 @@ export const currentOrNext = (sessions: PublicSession[], now: Date): PublicSessi
 /** First session after German calendar day `day` that takes place. */
 export const nextAfter = (sessions: PublicSession[], day: string): PublicSession | undefined =>
   sessions.find((s) => !s.cancelled && berlinDay(s.start) > day)
+
+/** A recurring slot of the timetable; `next` is its first remaining session, `count` how many still take place. */
+export type Slot = { weekday: number; next: PublicSession; count: number } // weekday: 0 = Monday
+
+/**
+ * The remaining plan without dates (#94): slots (same course, kind, weekday and time) with at least three sessions left,
+ * sorted by weekday, and every other session on its own, so rare ones do not get lost.
+ */
+export const overview = (sessions: PublicSession[], now: Date): { weekly: Slot[]; single: PublicSession[] } => {
+  const groups = new Map<string, PublicSession[]>()
+  for (const s of sessions) {
+    if (s.end <= now.toISOString()) continue
+    const key = [weekdayOf(berlinDay(s.start)), berlinTime(s.start), berlinTime(s.end), s.courseId, s.kind].join('|')
+    groups.set(key, [...(groups.get(key) ?? []), s])
+  }
+  const all = [...groups.values()]
+  return {
+    weekly: all
+      .filter((g) => g.length >= 3)
+      .map((g) => ({
+        weekday: weekdayOf(berlinDay(g[0].start)),
+        next: g.find((s) => !s.cancelled) ?? g[0],
+        count: g.filter((s) => !s.cancelled).length,
+      }))
+      .sort((a, b) => a.weekday - b.weekday || berlinTime(a.next.start).localeCompare(berlinTime(b.next.start))),
+    single: mergeSessions(all.filter((g) => g.length < 3)),
+  }
+}
 
 /** Changed in the last `hours` (cancellation, room change or an edit by the admin); for the "recently changed" hint. */
 export const recentlyChanged = (s: PublicSession, now: Date, hours = 48): boolean =>
